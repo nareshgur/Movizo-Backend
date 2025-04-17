@@ -7,5 +7,10 @@ namespace StreamingWebAPI.Controllers
     [ApiController]
     public class UserController : ControllerBase
     {
+        [HttpGet("error")]
+        public IActionResult GetError()
+        {
+            throw new FileNotFoundException();
+        }
     }
 }
