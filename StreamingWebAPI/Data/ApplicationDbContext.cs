@@ -11,7 +11,7 @@ namespace StreamingAppBackend.Data
         }
 
         public DbSet<User> Users { get; set; }
-        //public DbSet<Content> Contents { get; set; }
+        public DbSet<Content> Contents { get; set; }
         //public DbSet<Plan> Plans { get; set; }
         //public DbSet<Subscription> Subscriptions { get; set; }
 
