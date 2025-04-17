@@ -1,6 +1,6 @@
 ﻿using System.Linq.Expressions;
 
-namespace StreamingAPI.Repository.IRepository
+namespace StreamingWebAPI.Repository.IRepository
 {
     public interface IRepository<T> where T : class
     {

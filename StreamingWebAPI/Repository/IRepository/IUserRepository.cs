@@ -1,6 +1,6 @@
-﻿using StreamingAPI.Models;
+﻿using StreamingWebAPI.Models;
 
-namespace StreamingAPI.Repository.IRepository
+namespace StreamingWebAPI.Repository.IRepository
 {
     public interface IUserRepository:IRepository<User>
     {

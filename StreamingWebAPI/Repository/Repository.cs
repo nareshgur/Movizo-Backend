@@ -1,9 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using StreamingAPI.Repository.IRepository;
-using StreamingAppBackend.Data;
+using StreamingWebAPI.Repository.IRepository;
+using StreamingWebAPI.Data;
 using System.Linq.Expressions;
 
-namespace StreamingAPI.Repository
+namespace StreamingWebAPI.Repository
 {
     public class Repository<T> : IRepository<T> where T : class
     {

@@ -1,7 +1,8 @@
-﻿using StreamingAPI.Data;
-using StreamingAPI.Models;
+﻿using StreamingWebAPI.Data;
+using StreamingWebAPI.Models;
+using StreamingWebAPI.Repository;
 
-namespace StreamingAPI.Repository
+namespace StreamingWebAPI.Repository
 {
     public class UserRepository : Repository<User>
     {
