@@ -71,6 +71,5 @@ namespace StreamingWebAPI.Controllers
                 return BadRequest(_apiResponse);
             }
         }
-
     }
 }

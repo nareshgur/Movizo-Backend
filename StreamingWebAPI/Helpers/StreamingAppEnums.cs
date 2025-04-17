@@ -10,7 +10,8 @@
     public enum RolesDTO
     {
         ContentCreator,
-        User
+        User,
+        Admin
     }
 
     public enum PlanType
