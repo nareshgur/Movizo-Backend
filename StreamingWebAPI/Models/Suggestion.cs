@@ -1,4 +1,4 @@
-﻿namespace StreamingAppBackend.Models
+﻿namespace StreamingWebAPI.Models
 {
     public class Suggestion
     {

@@ -1,6 +1,7 @@
-﻿using StreamingAppBackend.Helpers;
+﻿using StreamingWebAPI.Helpers;
+using StreamingWebAPI.Models;
 
-namespace StreamingAppBackend.Models
+namespace StreamingWebAPI.Models
 {
     public class PaymentMethod
     {

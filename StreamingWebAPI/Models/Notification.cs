@@ -1,6 +1,6 @@
-﻿using StreamingAppBackend.Helpers;
+﻿using StreamingWebAPI.Helpers;
 
-namespace StreamingAppBackend.Models
+namespace StreamingWebAPI.Models
 {
     public class Notification
     {

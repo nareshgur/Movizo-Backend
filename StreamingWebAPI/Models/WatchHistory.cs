@@ -1,6 +1,6 @@
 ﻿using System.ComponentModel.DataAnnotations;
 
-namespace StreamingAppBackend.Models
+namespace StreamingWebAPI.Models
 {
     public class WatchHistory
     {
