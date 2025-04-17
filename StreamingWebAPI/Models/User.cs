@@ -1,8 +1,8 @@
 ﻿
-using StreamingAppBackend.Helpers;
+using StreamingWebAPI.Helpers;
 using System.ComponentModel.DataAnnotations;
 
-namespace StreamingAppBackend.Models
+namespace StreamingWebAPI.Models
 {
     public class User
     {

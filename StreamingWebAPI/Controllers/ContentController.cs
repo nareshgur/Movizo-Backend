@@ -1,7 +1,10 @@
-﻿using Microsoft.AspNetCore.Http;
+﻿using AutoMapper;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using StreamingWebAPI.Models;
+using StreamingWebAPI.Models.DTO;
 using StreamingWebAPI.Repository.IRepository;
+using System.Net;
 
 namespace StreamingWebAPI.Controllers
 {
@@ -10,11 +13,64 @@ namespace StreamingWebAPI.Controllers
     public class ContentController : ControllerBase
     {
         private readonly IContentRepository _contentRepository;
+        private readonly ApiResponse _apiResponse;
         private readonly ILogger _logger;
-        public ContentController(ILogger logger, IContentRepository contentRepository)
+        private readonly IMapper _mapper;
+        public ContentController(ILogger logger, IContentRepository contentRepository, IMapper mapper)
         {
+            _apiResponse = new();
             _logger = logger;
             _contentRepository = contentRepository;
+            _mapper = mapper;
         }
+
+        [HttpGet("all")]
+        public async Task<ActionResult<ApiResponse>> GetContentsList(int pageNumber=1, int pageSize=5)
+        {
+            try
+            {
+                _logger.LogInformation("Getting Content List");
+                IEnumerable<Content> contents = await _contentRepository.GetAllAsync(pageNumber:pageNumber, pageSize:pageSize);
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.Result = _mapper.Map<ContentDTO>(contents);
+                _logger.LogInformation("Content List Retrieved successfully");
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+        }
+
+        [HttpGet("contentById/{id:int}")]
+        public async Task<ActionResult<ApiResponse>> GetContentById(int id)
+        {
+            try
+            {
+                _logger.LogInformation($"Getting Content List with id:{id}");
+                Content content = await _contentRepository.GetAsync(u => u.Id == id, tracked:false);                
+                if (content == null)
+                {
+                    _apiResponse.StatusCode=HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add($"content with id: {id} id not found");
+                    _logger.LogError($"content with id: {id} id not found");
+                }
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.Result = _mapper.Map<ContentDTO>(content);
+                _logger.LogInformation($"Data Retrieved succesfully for Content with id:{id}");
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+        }
+
     }
 }

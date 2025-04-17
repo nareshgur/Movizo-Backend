@@ -1,7 +1,7 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using StreamingAppBackend.Models;
+using StreamingWebAPI.Models;
 
-namespace StreamingAppBackend.Data
+namespace StreamingWebAPI.Data
 {
     public class ApplicationDbContext : DbContext
     {

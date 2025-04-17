@@ -1,4 +1,4 @@
-﻿namespace StreamingAppBackend.Helpers
+﻿namespace StreamingWebAPI.Helpers
 {
     public enum Roles
     {

@@ -1,5 +1,5 @@
-﻿using StreamingAPI.Repository.IRepository;
-using StreamingAppBackend.Models;
+﻿using StreamingWebAPI.Repository.IRepository;
+using StreamingWebAPI.Models;
 
 namespace StreamingWebAPI.Repository.IRepository
 {
