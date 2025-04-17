@@ -26,7 +26,7 @@ namespace StreamingWebAPI.Controllers
             _mapper = mapper;
         }
         
-        //access to admin only for admin pannel
+        
         [HttpGet("all")]
         public async Task<ActionResult<ApiResponse>> GetUsersList(int pageNumber = 1, int pageSize = 5)
         {
@@ -76,5 +76,101 @@ namespace StreamingWebAPI.Controllers
                 return BadRequest(_apiResponse);
             }
         }
+
+        [HttpPost("create")]
+        public async Task<ActionResult<ApiResponse>> CreateUser([FromBody] UserDTO createDto)
+        {
+            try
+            {
+                if (createDto == null)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add("Invalid user data.");
+                    return BadRequest(_apiResponse);
+                }
+
+                var user = _mapper.Map<User>(createDto);
+                var createdUser = await _userRepository.CreateAsync(user);
+
+                _apiResponse.StatusCode = HttpStatusCode.Created;
+                _apiResponse.Result = _mapper.Map<ContentDTO>(createdUser);
+                _logger.LogInformation("User created successfully.");
+                return CreatedAtAction(nameof(GetContentById), new { id = createdUser.Id }, _apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+        }
+
+        [HttpPut("update/{id:int}")]
+        public async Task<ActionResult<ApiResponse>> UpdateUser(int id, [FromBody] UserDTO updateDto)
+        {
+            try
+            {
+                if (updateDto == null || id != updateDto.Id)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add("Invalid user update data.");
+                    return BadRequest(_apiResponse);
+                }
+
+                var userFromDb = await _userRepository.GetAsync(u => u.Id == id, tracked: true);
+                if (userFromDb == null)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add($"User with id {id} not found.");
+                    return NotFound(_apiResponse);
+                }
+
+                _mapper.Map(updateDto, userFromDb);
+                await _userRepository.UpdateAsync(userFromDb);
+
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.Result = _mapper.Map<ContentDTO>(userFromDb);
+                _logger.LogInformation($"User with id {id} updated successfully.");
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+        }
+
+        [HttpDelete("delete/{id:int}")]
+        public async Task<ActionResult<ApiResponse>> DeleteUser(int id)
+        {
+            try
+            {
+                var user = await _userRepository.GetAsync(u => u.Id == id);
+                if (user == null)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add($"User with id {id} not found.");
+                    return NotFound(_apiResponse);
+                }
+
+                await _userRepository.DeleteAsync(user);
+
+                _apiResponse.StatusCode = HttpStatusCode.NoContent;
+                _logger.LogInformation($"User with id {id} deleted successfully.");
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+        }
+
+
     }
 }
