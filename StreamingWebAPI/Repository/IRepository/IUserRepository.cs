@@ -1,4 +1,4 @@
-﻿using StreamingWebAPI.Models;
+using StreamingWebAPI.Models;
 
 namespace StreamingWebAPI.Repository.IRepository
 {
