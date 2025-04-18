@@ -26,7 +26,7 @@ namespace StreamingWebAPI.Controllers
             _mapper = mapper;
         }
         
-        //access to admin only for admin pannel
+        
         [HttpGet("all")]
         public async Task<ActionResult<ApiResponse>> GetUsersList(int pageNumber = 1, int pageSize = 5)
         {
@@ -36,7 +36,7 @@ namespace StreamingWebAPI.Controllers
                 //don't retrieve details of admin
                 IEnumerable<User> contents = await _userRepository.GetAllAsync(u => u.Role != RolesDTO.Admin, pageNumber: pageNumber, pageSize: pageSize);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<ContentDTO>(contents);
+                _apiResponse.Result = _mapper.Map<UserDTO>(contents);
                 _logger.LogInformation("Users List Retrieved successfully");
                 return Ok(_apiResponse);
             }
@@ -51,7 +51,7 @@ namespace StreamingWebAPI.Controllers
 
         //access to admin only for admin pannel
         [HttpGet("userById/{id:int}")]
-        public async Task<ActionResult<ApiResponse>> GetContentById(int id)
+        public async Task<ActionResult<ApiResponse>> GetUserById(int id)
         {
             try
             {
@@ -64,8 +64,102 @@ namespace StreamingWebAPI.Controllers
                     _logger.LogError($"user with id: {id} id not found");
                 }
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<ContentDTO>(content);
+                _apiResponse.Result = _mapper.Map<UserDTO>(content);
                 _logger.LogInformation($"Data Retrieved succesfully for User with id:{id}");
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+        }
+
+        [HttpPost("create")]
+        public async Task<ActionResult<ApiResponse>> CreateUser([FromBody] UserDTO createDto)
+        {
+            try
+            {
+                if (createDto == null)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add("Invalid user data.");
+                    return BadRequest(_apiResponse);
+                }
+
+                var user = _mapper.Map<User>(createDto);
+                var createdUser = await _userRepository.CreateAsync(user);
+
+                _apiResponse.StatusCode = HttpStatusCode.Created;
+                _apiResponse.Result = _mapper.Map<UserDTO>(createdUser);
+                _logger.LogInformation("User created successfully.");
+                return CreatedAtAction(nameof(GetUserById), new { id = createdUser.Id }, _apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+        }
+
+        [HttpPut("update/{id:int}")]
+        public async Task<ActionResult<ApiResponse>> UpdateUser(int id, [FromBody] UserDTO updateDto)
+        {
+            try
+            {
+                if (updateDto == null || id != updateDto.Id)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add("Invalid user update data.");
+                    return BadRequest(_apiResponse);
+                }
+
+                var userFromDb = await _userRepository.GetAsync(u => u.Id == id, tracked: false);
+                if (userFromDb == null)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add($"User with id {id} not found.");
+                    return NotFound(_apiResponse);
+                }
+
+                User userDetails = _mapper.Map<User>(updateDto);
+                await _userRepository.UpdateAsync(userDetails);
+
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.Result = _mapper.Map<UserDTO>(userFromDb);
+                _logger.LogInformation($"User with id {id} updated successfully.");
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+        }
+
+        [HttpDelete("delete/{id:int}")]
+        public async Task<ActionResult<ApiResponse>> DeleteUser(int id)
+        {
+            try
+            {
+                var user = await _userRepository.GetAsync(u => u.Id == id);
+                if (user == null)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add($"User with id {id} not found.");
+                    return NotFound(_apiResponse);
+                }
+
+                await _userRepository.DeleteAsync(user);
+
+                _apiResponse.StatusCode = HttpStatusCode.NoContent;
+                _logger.LogInformation($"User with id {id} deleted successfully.");
                 return Ok(_apiResponse);
             }
             catch (Exception ex)
