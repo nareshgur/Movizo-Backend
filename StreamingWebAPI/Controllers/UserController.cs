@@ -36,7 +36,7 @@ namespace StreamingWebAPI.Controllers
                 //don't retrieve details of admin
                 IEnumerable<User> contents = await _userRepository.GetAllAsync(u => u.Role != RolesDTO.Admin, pageNumber: pageNumber, pageSize: pageSize);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<ContentDTO>(contents);
+                _apiResponse.Result = _mapper.Map<UserDTO>(contents);
                 _logger.LogInformation("Users List Retrieved successfully");
                 return Ok(_apiResponse);
             }
@@ -51,7 +51,7 @@ namespace StreamingWebAPI.Controllers
 
         //access to admin only for admin pannel
         [HttpGet("userById/{id:int}")]
-        public async Task<ActionResult<ApiResponse>> GetContentById(int id)
+        public async Task<ActionResult<ApiResponse>> GetUserById(int id)
         {
             try
             {
@@ -64,7 +64,7 @@ namespace StreamingWebAPI.Controllers
                     _logger.LogError($"user with id: {id} id not found");
                 }
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<ContentDTO>(content);
+                _apiResponse.Result = _mapper.Map<UserDTO>(content);
                 _logger.LogInformation($"Data Retrieved succesfully for User with id:{id}");
                 return Ok(_apiResponse);
             }
@@ -93,9 +93,9 @@ namespace StreamingWebAPI.Controllers
                 var createdUser = await _userRepository.CreateAsync(user);
 
                 _apiResponse.StatusCode = HttpStatusCode.Created;
-                _apiResponse.Result = _mapper.Map<ContentDTO>(createdUser);
+                _apiResponse.Result = _mapper.Map<UserDTO>(createdUser);
                 _logger.LogInformation("User created successfully.");
-                return CreatedAtAction(nameof(GetContentById), new { id = createdUser.Id }, _apiResponse);
+                return CreatedAtAction(nameof(GetUserById), new { id = createdUser.Id }, _apiResponse);
             }
             catch (Exception ex)
             {
@@ -118,7 +118,7 @@ namespace StreamingWebAPI.Controllers
                     return BadRequest(_apiResponse);
                 }
 
-                var userFromDb = await _userRepository.GetAsync(u => u.Id == id, tracked: true);
+                var userFromDb = await _userRepository.GetAsync(u => u.Id == id, tracked: false);
                 if (userFromDb == null)
                 {
                     _apiResponse.StatusCode = HttpStatusCode.NotFound;
@@ -126,11 +126,11 @@ namespace StreamingWebAPI.Controllers
                     return NotFound(_apiResponse);
                 }
 
-                _mapper.Map(updateDto, userFromDb);
-                await _userRepository.UpdateAsync(userFromDb);
+                User userDetails = _mapper.Map<User>(updateDto);
+                await _userRepository.UpdateAsync(userDetails);
 
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<ContentDTO>(userFromDb);
+                _apiResponse.Result = _mapper.Map<UserDTO>(userFromDb);
                 _logger.LogInformation($"User with id {id} updated successfully.");
                 return Ok(_apiResponse);
             }
@@ -170,7 +170,5 @@ namespace StreamingWebAPI.Controllers
                 return BadRequest(_apiResponse);
             }
         }
-
-
     }
 }
