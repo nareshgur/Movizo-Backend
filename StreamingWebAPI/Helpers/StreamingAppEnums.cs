@@ -9,8 +9,8 @@
 
     public enum RolesDTO
     {
-        ContentCreator,
         User,
+        ContentCreator,
         Admin
     }
 
