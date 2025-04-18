@@ -1,6 +1,7 @@
 ﻿using AutoMapper;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO;
+using StreamingWebAPI.Models.DTO.UserDTOS;
 
 namespace StreamingWebAPI
 {
@@ -8,7 +9,11 @@ namespace StreamingWebAPI
     {
         public MappingConfig()
         {
+            //user
             CreateMap<User, UserDTO>().ReverseMap();
+            CreateMap<User, UserCreateDTO>().ReverseMap();
+            CreateMap<User, UserUpdateDTO>().ReverseMap();
+            //content
             CreateMap<Content, ContentDTO>().ReverseMap();
         }
     }

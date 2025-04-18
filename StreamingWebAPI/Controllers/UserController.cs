@@ -1,12 +1,12 @@
 ﻿using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
-using StreamingWebAPI.Models.DTO;
 using StreamingWebAPI.Models;
 using System.Net;
 using AutoMapper;
 using StreamingWebAPI.Repository.IRepository;
 using StreamingWebAPI.Repository;
 using StreamingWebAPI.Helpers;
+using StreamingWebAPI.Models.DTO.UserDTOS;
 
 namespace StreamingWebAPI.Controllers
 {
@@ -35,9 +35,9 @@ namespace StreamingWebAPI.Controllers
             {
                 _logger.LogInformation("Getting users List");
                 //don't retrieve details of admin
-                IEnumerable<User> contents = await _userRepository.GetAllAsync(u => u.Role != RolesDTO.Admin, pageNumber: pageNumber, pageSize: pageSize);
+                IEnumerable<User> users = await _userRepository.GetAllAsync(u => u.Role != RolesDTO.Admin, pageNumber: pageNumber, pageSize: pageSize);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<UserDTO>(contents);
+                _apiResponse.Result = _mapper.Map<IEnumerable<UserDTO>>(users);
                 _logger.LogInformation("Users List Retrieved successfully");
                 return Ok(_apiResponse);
             }
@@ -79,7 +79,7 @@ namespace StreamingWebAPI.Controllers
         }
 
         [HttpPost("create")]
-        public async Task<ActionResult<ApiResponse>> CreateUser([FromBody] UserDTO createDto)
+        public async Task<ActionResult<ApiResponse>> CreateUser([FromBody] UserCreateDTO createDto)
         {
             try
             {
@@ -108,7 +108,7 @@ namespace StreamingWebAPI.Controllers
         }
 
         [HttpPut("update/{id:int}")]
-        public async Task<ActionResult<ApiResponse>> UpdateUser(int id, [FromBody] UserDTO updateDto)
+        public async Task<ActionResult<ApiResponse>> UpdateUser(int id, [FromBody] UserUpdateDTO updateDto)
         {
             try
             {
@@ -119,7 +119,7 @@ namespace StreamingWebAPI.Controllers
                     return BadRequest(_apiResponse);
                 }
 
-                var userFromDb = await _userRepository.GetAsync(u => u.Id == id, tracked: false);
+                var userFromDb = await _userRepository.GetAsync(u => u.Id == id, tracked: true);
                 if (userFromDb == null)
                 {
                     _apiResponse.StatusCode = HttpStatusCode.NotFound;
@@ -127,11 +127,12 @@ namespace StreamingWebAPI.Controllers
                     return NotFound(_apiResponse);
                 }
 
-                User userDetails = _mapper.Map<User>(updateDto);
-                await _userRepository.UpdateAsync(userDetails);
+                _mapper.Map(updateDto, userFromDb); // Map values into the tracked entity
+
+                var updatedObj = await _userRepository.UpdateUser(userFromDb);
 
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<UserDTO>(userFromDb);
+                _apiResponse.Result = _mapper.Map<UserDTO>(updatedObj);
                 _logger.LogInformation($"User with id {id} updated successfully.");
                 return Ok(_apiResponse);
             }
