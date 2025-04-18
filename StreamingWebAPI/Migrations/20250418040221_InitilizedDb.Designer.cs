@@ -12,8 +12,8 @@ using StreamingWebAPI.Data;
 namespace StreamingWebAPI.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250417185550_IntialModelUsers")]
-    partial class IntialModelUsers
+    [Migration("20250418040221_InitilizedDb")]
+    partial class InitilizedDb
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)

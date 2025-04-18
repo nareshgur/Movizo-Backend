@@ -61,12 +61,12 @@ namespace StreamingWebAPI.Repository
             await _applicationDbContext.SaveChangesAsync();
         }
 
-        public async Task<T> UpdateAsync(T entity)
-        {
-            _dbSet.Update(entity);
-            await SaveChanges();
-            return entity;
-        }
+        //public async Task<T> UpdateAsync(T entity)
+        //{
+        //    _dbSet.Update(entity);
+        //    await SaveChanges();
+        //    return entity;
+        //}
 
         public async Task DeleteAsync(T entity)
         {
