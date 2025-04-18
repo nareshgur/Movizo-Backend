@@ -14,6 +14,7 @@ namespace StreamingWebAPI.Controllers
     [ApiController]
     public class UserController : ControllerBase
     {
+
         private readonly IUserRepository _userRepository;
         private readonly ApiResponse _apiResponse;
         private readonly ILogger _logger;
@@ -169,6 +170,7 @@ namespace StreamingWebAPI.Controllers
                 _apiResponse.ErrorMessages.Add(ex.Message);
                 return BadRequest(_apiResponse);
             }
+
         }
     }
 }
