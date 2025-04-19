@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using StreamingWebAPI.Models;
-using StreamingWebAPI.Models.DTO;
+using StreamingWebAPI.Models.DTO.ContentDTOS;
 using StreamingWebAPI.Repository.IRepository;
 using System.Net;
 
@@ -25,20 +25,22 @@ namespace StreamingWebAPI.Controllers
         }
 
         [HttpGet("all")]
-        public async Task<ActionResult<ApiResponse>> GetContentsList(int pageNumber=1, int pageSize=5)
+        public async Task<ActionResult<ApiResponse>> GetContentsList(int pageNumber = 1, int pageSize = 5)
         {
             try
             {
                 _logger.LogInformation("Getting Content List");
-                IEnumerable<Content> contents = await _contentRepository.GetAllAsync(pageNumber:pageNumber, pageSize:pageSize);
+                IEnumerable<Content> contents = await _contentRepository.GetAllAsync(pageNumber: pageNumber, pageSize: pageSize);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<ContentDTO>(contents);
+
+                _apiResponse.Result = _mapper.Map<IEnumerable<ContentDTO>>(contents);
                 _logger.LogInformation("Content List Retrieved successfully");
                 return Ok(_apiResponse);
             }
             catch (Exception ex)
             {
                 _logger.LogError(ex.Message);
+                _apiResponse.IsSuccess = false;
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 _apiResponse.ErrorMessages.Add(ex.Message);
                 return BadRequest(_apiResponse);
@@ -51,10 +53,10 @@ namespace StreamingWebAPI.Controllers
             try
             {
                 _logger.LogInformation($"Getting Content List with id:{id}");
-                Content content = await _contentRepository.GetAsync(u => u.Id == id, tracked:false);                
+                Content content = await _contentRepository.GetAsync(u => u.Id == id, tracked: false);
                 if (content == null)
                 {
-                    _apiResponse.StatusCode=HttpStatusCode.NotFound;
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
                     _apiResponse.ErrorMessages.Add($"content with id: {id} id not found");
                     _logger.LogError($"content with id: {id} id not found");
                 }
@@ -66,10 +68,108 @@ namespace StreamingWebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex.Message);
+                _apiResponse.IsSuccess = false;
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 _apiResponse.ErrorMessages.Add(ex.Message);
                 return BadRequest(_apiResponse);
             }
+        }
+
+
+        [HttpPost("create")]
+        public async Task<ActionResult<ApiResponse>> CreateContent([FromForm] ContentCreateDTO contentCreateDTO)
+        {
+            try
+            {
+                _logger.LogInformation("creating content file....");
+                if (contentCreateDTO == null || !ModelState.IsValid)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.BadGateway;
+                    _apiResponse.ErrorMessages.Add("Fields cannot be null");
+                    return BadRequest(_apiResponse);
+                }
+
+                if (contentCreateDTO.VideoFile == null || contentCreateDTO.ThumbnailFile == null || contentCreateDTO.VideoFile.Length == 0 || contentCreateDTO.ThumbnailFile.Length == 0)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add("VideoFile or Thumbnail is required");
+
+                    return BadRequest(_apiResponse);
+
+                }
+
+                //creating filenames
+
+                string videoFileName = Guid.NewGuid().ToString() + Path.GetExtension(contentCreateDTO.VideoFile.FileName);
+                string thumbnailFileName = Guid.NewGuid().ToString() + Path.GetExtension(contentCreateDTO.ThumbnailFile.FileName);
+
+                string videoPath = @"wwwroot\Videos\" + videoFileName;
+                string thumbnailPath = @"wwwroot\Thumbnails\" + thumbnailFileName;
+
+                string directoryLocation;
+
+                directoryLocation = Path.Combine(Directory.GetCurrentDirectory(), videoPath);
+
+                FileInfo file1 = new FileInfo(directoryLocation);
+
+                if (file1.Exists)
+                {
+                    file1.Delete();
+                }
+
+                //uploading videofile
+                using (var stream = new FileStream(directoryLocation, FileMode.Create))
+                {
+                    await contentCreateDTO.VideoFile.CopyToAsync(stream);
+                }
+                _logger.LogInformation("uploading video file");
+
+                directoryLocation = Path.Combine(Directory.GetCurrentDirectory(), thumbnailPath);
+                FileInfo file2 = new FileInfo(directoryLocation);
+
+                if (file2.Exists)
+                {
+                    file2.Delete();
+                }
+
+                //uploading thumbnail file
+                using (var stream = new FileStream(directoryLocation, FileMode.Create))
+                {
+                    await contentCreateDTO.ThumbnailFile.CopyToAsync(stream);
+                }
+                _logger.LogInformation("uploading thumbnail file");
+
+
+                var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host.Value}{HttpContext.Request.PathBase.Value}";
+
+                var content = _mapper.Map<Content>(contentCreateDTO);
+
+                content.VideoUrl = $"{baseUrl}/Videos/{videoFileName}";
+                content.ThumbnailUrl = $"{baseUrl}/Thumbnails/{thumbnailFileName}";
+
+                var responseContentObj = await _contentRepository.CreateAsync(content);
+
+                _apiResponse.IsSuccess = true;
+                _apiResponse.StatusCode = HttpStatusCode.Created;
+                _apiResponse.Result = _mapper.Map<ContentDTO>(responseContentObj);
+
+                return Ok(_apiResponse);
+                
+            }
+            
+
+            catch(Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.IsSuccess = false;
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+
+
+
+
         }
     }
 }
