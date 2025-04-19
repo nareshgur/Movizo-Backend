@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
@@ -32,7 +33,6 @@ namespace StreamingWebAPI.Controllers
                 _logger.LogInformation("Getting Content List");
                 IEnumerable<Content> contents = await _contentRepository.GetAllAsync(pageNumber: pageNumber, pageSize: pageSize);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-
                 _apiResponse.Result = _mapper.Map<IEnumerable<ContentDTO>>(contents);
                 _logger.LogInformation("Content List Retrieved successfully");
                 return Ok(_apiResponse);
@@ -53,12 +53,23 @@ namespace StreamingWebAPI.Controllers
             try
             {
                 _logger.LogInformation($"Getting Content List with id:{id}");
-                Content content = await _contentRepository.GetAsync(u => u.Id == id, tracked: false);
+                if(id == 0)
+                {
+                    string message = "id should not be empty or zero";
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return BadRequest(_apiResponse);
+                }
+                Content content = await _contentRepository.GetAsync(c => c.Id == id, tracked: false);
                 if (content == null)
                 {
+                    string message = $"content with id: {id} id not found";
                     _apiResponse.StatusCode = HttpStatusCode.NotFound;
-                    _apiResponse.ErrorMessages.Add($"content with id: {id} id not found");
-                    _logger.LogError($"content with id: {id} id not found");
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
                     return NotFound(_apiResponse);
                 }
                 _apiResponse.StatusCode = HttpStatusCode.OK;
@@ -93,9 +104,7 @@ namespace StreamingWebAPI.Controllers
                 {
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
                     _apiResponse.ErrorMessages.Add("VideoFile or Thumbnail is required");
-
                     return BadRequest(_apiResponse);
-
                 }
 
                 //creating filenames
@@ -152,12 +161,8 @@ namespace StreamingWebAPI.Controllers
                 _apiResponse.IsSuccess = true;
                 _apiResponse.StatusCode = HttpStatusCode.Created;
                 _apiResponse.Result = _mapper.Map<ContentDTO>(responseContentObj);
-
-                return Ok(_apiResponse);
-                
+                return CreatedAtAction(nameof(GetContentById), new { id = responseContentObj.Id }, _apiResponse);
             }
-            
-
             catch(Exception ex)
             {
                 _logger.LogError(ex.Message);
@@ -166,10 +171,43 @@ namespace StreamingWebAPI.Controllers
                 _apiResponse.ErrorMessages.Add(ex.Message);
                 return BadRequest(_apiResponse);
             }
+        }
 
-
-
-
+        [HttpDelete("delete/{id:int}")]
+        public async Task<ActionResult<ApiResponse>> DeleteContent(int id)
+        {
+            try
+            {
+                if (id == 0) {
+                    string message = "id should not be empty or zero";
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return BadRequest(_apiResponse);
+                }
+                Content content = await _contentRepository.GetAsync(c => c.Id == id, tracked: false);
+                if (content == null)
+                {
+                    string message = $"content with id: {id} id not found";
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return NotFound(_apiResponse);
+                }
+                await _contentRepository.DeleteAsync(content);
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.IsSuccess = true;
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex) {
+                _logger.LogError(ex.Message);
+                _apiResponse.IsSuccess = false;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                return BadRequest(_apiResponse);
+            }
         }
     }
 }
