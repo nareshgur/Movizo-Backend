@@ -64,7 +64,7 @@ namespace StreamingWebAPI.Tests.Controllers
                 ReleaseDate = new DateOnly(2020, 12, 10)
             };
         }
-
+        //get all
         [Test]
         public async Task contentController_CheckContentList_ReturnsOk()
         {
@@ -80,6 +80,7 @@ namespace StreamingWebAPI.Tests.Controllers
             Assert.That(apiResponse.Result, Is.TypeOf<List<ContentDTO>>());
         }
 
+        //get by id
         [Test]
         public async Task contentController_GetContentById_ReturnsOk()
         {
@@ -95,5 +96,76 @@ namespace StreamingWebAPI.Tests.Controllers
             Assert.That(apiResponse.IsSuccess, Is.True);
             Assert.That(apiResponse.Result, Is.TypeOf<ContentDTO>());
         }
+
+        [Test]
+        public async Task contentController_GetContentByIdExistingContentIsNull_ReturnsNotFound()
+        {
+            var id = 5;
+            _contentRepository.Setup(c => c.GetAsync(It.IsAny<Expression<Func<Content, bool>>>(), false, null)).ReturnsAsync((Content) null);
+            var result = await _contentController.GetContentById(id);
+            var notFoundResult = result.Result as NotFoundObjectResult;
+            Assert.That(notFoundResult, Is.Not.Null);
+            var apiResponse = notFoundResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(apiResponse.IsSuccess, Is.False);
+        }
+
+        [Test]
+        public async Task contentController_GetContentByIdInputIdZero_ReturnsBadRequest()
+        {
+            var id = 0;
+            var result = await _contentController.GetContentById(id);
+            var badRequestObjectResult = result.Result as BadRequestObjectResult;
+            Assert.That(badRequestObjectResult, Is.Not.Null);
+            var apiResponse = badRequestObjectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(apiResponse.IsSuccess, Is.False);
+        }
+
+        //delete
+        [Test]
+        public async Task contactController_DeleteContent_ReturnsOk()
+        {
+            var id = 1;
+            _contentRepository.Setup(c => c.GetAsync(It.IsAny<Expression<Func<Content, bool>>>(), It.IsAny<bool>(), It.IsAny<string>())).ReturnsAsync(_contentList[0]);
+            _mapper.Setup(m => m.Map<ContentDTO>(_contentList[0])).Returns(_contentDTOsList[0]);
+            _contentRepository.Setup(c => c.DeleteAsync(_contentList[0]));
+            var result = await _contentController.DeleteContent(id);
+            var okResult = result.Result as OkObjectResult;
+            Assert.That(okResult, Is.Not.Null);
+            var apiResponse = okResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.IsSuccess, Is.True);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+        }
+        [Test]
+        public async Task contentController_DeleteContentExistingContentIsNull_ReturnsNotFound()
+        {
+            var id = 5;
+            _contentRepository.Setup(c => c.GetAsync(It.IsAny<Expression<Func<Content, bool>>>(), false, null)).ReturnsAsync((Content)null);
+            var result = await _contentController.GetContentById(id);
+            var notFoundResult = result.Result as NotFoundObjectResult;
+            Assert.That(notFoundResult, Is.Not.Null);
+            var apiResponse = notFoundResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.NotFound));
+            Assert.That(apiResponse.IsSuccess, Is.False);
+        }
+
+        [Test]
+        public async Task contentController_DeleteContentInputIdZero_ReturnsBadRequest()
+        {
+            var id = 0;
+            var result = await _contentController.GetContentById(id);
+            var badRequestObjectResult = result.Result as BadRequestObjectResult;
+            Assert.That(badRequestObjectResult, Is.Not.Null);
+            var apiResponse = badRequestObjectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
+            Assert.That(apiResponse.IsSuccess, Is.False);
+        }
+
     }
 }
