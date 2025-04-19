@@ -74,10 +74,26 @@ namespace StreamingWebAPI.Tests.Controllers
             var okResult = result.Result as OkObjectResult;
             Assert.That(okResult, Is.Not.Null);
             var apiResponse = okResult.Value as ApiResponse;
-            Assert.That(apiResponse, Is.Not.Null, "ApiResponse should not be null");
+            Assert.That(apiResponse, Is.Not.Null);
             Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(apiResponse.IsSuccess, Is.True);
             Assert.That(apiResponse.Result, Is.TypeOf<List<ContentDTO>>());
+        }
+
+        [Test]
+        public async Task contentController_GetContentById_ReturnsOk()
+        {
+            var id = 1;
+            _contentRepository.Setup(c => c.GetAsync(It.IsAny<Expression<Func<Content, bool>>>(),It.IsAny<bool>(), It.IsAny<string>())).ReturnsAsync(_contentList[0]);
+            _mapper.Setup(m => m.Map<ContentDTO>(_contentList[0])).Returns(_contentDTOsList[0]);
+            var result = await _contentController.GetContentById(id);
+            var okResult = result.Result as OkObjectResult;
+            Assert.That(okResult, Is.Not.Null);
+            var apiResponse = okResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
+            Assert.That(apiResponse.IsSuccess, Is.True);
+            Assert.That(apiResponse.Result, Is.TypeOf<ContentDTO>());
         }
     }
 }
