@@ -2,7 +2,7 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using StreamingWebAPI.Models;
-using StreamingWebAPI.Models.DTO;
+using StreamingWebAPI.Models.DTO.ContentDTOS;
 using StreamingWebAPI.Repository.IRepository;
 using System.Net;
 
@@ -32,7 +32,7 @@ namespace StreamingWebAPI.Controllers
                 _logger.LogInformation("Getting Content List");
                 IEnumerable<Content> contents = await _contentRepository.GetAllAsync(pageNumber:pageNumber, pageSize:pageSize);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<ContentDTO>(contents);
+                _apiResponse.Result = _mapper.Map<IEnumerable<ContentDTO>>(contents);
                 _logger.LogInformation("Content List Retrieved successfully");
                 return Ok(_apiResponse);
             }
