@@ -37,7 +37,7 @@ if (app.Environment.IsDevelopment())
 }
 
 //app.UseExceptionHandler("/api/Exception/handler");
-
+app.UseStaticFiles();
 app.UseHttpsRedirection();
 
 app.UseAuthorization();
