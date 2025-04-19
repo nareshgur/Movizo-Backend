@@ -59,6 +59,7 @@ namespace StreamingWebAPI.Controllers
                     _apiResponse.StatusCode = HttpStatusCode.NotFound;
                     _apiResponse.ErrorMessages.Add($"content with id: {id} id not found");
                     _logger.LogError($"content with id: {id} id not found");
+                    return NotFound(_apiResponse);
                 }
                 _apiResponse.StatusCode = HttpStatusCode.OK;
                 _apiResponse.Result = _mapper.Map<ContentDTO>(content);
@@ -74,7 +75,6 @@ namespace StreamingWebAPI.Controllers
                 return BadRequest(_apiResponse);
             }
         }
-
 
         [HttpPost("create")]
         public async Task<ActionResult<ApiResponse>> CreateContent([FromForm] ContentCreateDTO contentCreateDTO)
