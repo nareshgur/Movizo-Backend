@@ -1,4 +1,4 @@
-﻿namespace StreamingWebAPI.Models.DTO
+﻿namespace StreamingWebAPI.Models.DTO.ContentDTOS
 {
     public class ContentDTO
     {
