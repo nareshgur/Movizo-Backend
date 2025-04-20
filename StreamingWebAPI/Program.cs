@@ -4,6 +4,7 @@ using StreamingWebAPI;
 using StreamingWebAPI.Data;
 using StreamingWebAPI.Repository;
 using StreamingWebAPI.Repository.IRepository;
+using StreamingWebAPI.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -25,6 +26,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IContentRepository, ContentRepository>();
+builder.Services.AddScoped<IVideoService, VideoService>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
 builder.Services.AddAutoMapper(typeof(MappingConfig));
 builder.Services.AddSwaggerGen();
@@ -65,7 +67,6 @@ if (app.Environment.IsDevelopment())
     app.UseCors("MyCorsPolicy");
 }
 
-app.UseExceptionHandler("/api/Exception/handler");
 app.UseStaticFiles();
 app.UseHttpsRedirection();
 
