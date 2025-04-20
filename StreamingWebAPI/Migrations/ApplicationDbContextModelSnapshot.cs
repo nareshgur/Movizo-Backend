@@ -41,7 +41,7 @@ namespace StreamingWebAPI.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<TimeOnly>("Duration")
+                    b.Property<TimeOnly?>("Duration")
                         .HasColumnType("time");
 
                     b.Property<string>("Genre")
@@ -112,7 +112,7 @@ namespace StreamingWebAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Notification");
+                    b.ToTable("Notifications");
                 });
 
             modelBuilder.Entity("StreamingWebAPI.Models.Plan", b =>

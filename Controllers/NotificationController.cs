@@ -1,0 +1,199 @@
+﻿using AutoMapper;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using StreamingWebAPI.Models.DTO.NotificationDTOS;
+using StreamingWebAPI.Models;
+using StreamingWebAPI.Repository.IRepository;
+using System.Net;
+
+namespace StreamingWebAPI.Controllers
+{
+    [ApiController]
+    [Route("api/[controller]")]
+    //[Authorize]
+    public class NotificationController : ControllerBase
+    {
+        private readonly INotificationRepository _notificationRepository;
+        private readonly IMapper _mapper;
+        private readonly ILogger<NotificationController> _logger;
+
+        public NotificationController(INotificationRepository notificationRepository, IMapper mapper, ILogger<NotificationController> logger)
+        {
+            _notificationRepository = notificationRepository;
+            _mapper = mapper;
+            _logger = logger;
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAllNotifications(int pageNumber = 1, int pageSize = 10)
+        {
+            ApiResponse response = new ApiResponse();
+            try
+            {
+                var notifications = await _notificationRepository.GetAllAsync(null, pageNumber, pageSize, "User,Content");
+                var notificationDTOs = _mapper.Map<List<NotificationDTO>>(notifications);
+                response.Result = notificationDTOs;
+                response.StatusCode = HttpStatusCode.OK;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in GetAllNotifications");
+                response.IsSuccess = false;
+                response.ErrorMessages.Add(ex.Message);
+                response.StatusCode = HttpStatusCode.InternalServerError;
+            }
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpGet("user/{userId}")]
+        public async Task<IActionResult> GetUserNotifications(int userId)
+        {
+            ApiResponse response = new ApiResponse();
+            try
+            {
+                var notifications = await _notificationRepository.GetAllAsync(n => n.UserId == userId, includedProperties: "Content");
+                var notificationDTOs = _mapper.Map<List<NotificationDTO>>(notifications);
+                response.Result = notificationDTOs;
+                response.StatusCode = HttpStatusCode.OK;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in GetUserNotifications");
+                response.IsSuccess = false;
+                response.ErrorMessages.Add(ex.Message);
+                response.StatusCode = HttpStatusCode.InternalServerError;
+            }
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpGet("{id}")]
+        public async Task<IActionResult> GetNotification(int id)
+        {
+            ApiResponse response = new ApiResponse();
+            try
+            {
+                var notification = await _notificationRepository.GetAsync(n => n.Id == id, includedProperties: "Content,User");
+                if (notification == null)
+                {
+                    response.StatusCode = HttpStatusCode.NotFound;
+                    response.IsSuccess = false;
+                    response.ErrorMessages.Add("Notification not found");
+                    return NotFound(response);
+                }
+                response.Result = _mapper.Map<NotificationDTO>(notification);
+                response.StatusCode = HttpStatusCode.OK;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in GetNotification");
+                response.IsSuccess = false;
+                response.ErrorMessages.Add(ex.Message);
+                response.StatusCode = HttpStatusCode.InternalServerError;
+            }
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> CreateNotification([FromBody] NotificationCreateDTO createDto)
+        {
+            ApiResponse response = new ApiResponse();
+            try
+            {
+                var notification = _mapper.Map<Notification>(createDto);
+                notification.CreatedAt = DateTime.UtcNow;
+
+                var created = await _notificationRepository.CreateAsync(notification);
+                var dto = _mapper.Map<NotificationDTO>(created);
+
+                response.Result = dto;
+                response.StatusCode = HttpStatusCode.Created;
+                return CreatedAtAction(nameof(GetNotification), new { id = created.Id }, response);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in CreateNotification");
+                response.IsSuccess = false;
+                response.ErrorMessages.Add(ex.Message);
+                response.StatusCode = HttpStatusCode.InternalServerError;
+            }
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpPut("markread/{id}")]
+        public async Task<IActionResult> MarkAsRead(int id)
+        {
+            ApiResponse response = new ApiResponse();
+            try
+            {
+                var notification = await _notificationRepository.GetAsync(n => n.Id == id);
+                if (notification == null)
+                {
+                    response.StatusCode = HttpStatusCode.NotFound;
+                    response.IsSuccess = false;
+                    response.ErrorMessages.Add("Notification not found");
+                    return NotFound(response);
+                }
+                notification.IsRead = true;
+                await _notificationRepository.SaveChanges();
+                response.StatusCode = HttpStatusCode.NoContent;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in MarkAsRead");
+                response.IsSuccess = false;
+                response.ErrorMessages.Add(ex.Message);
+                response.StatusCode = HttpStatusCode.InternalServerError;
+            }
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteNotification(int id)
+        {
+            ApiResponse response = new ApiResponse();
+            try
+            {
+                var notification = await _notificationRepository.GetAsync(n => n.Id == id);
+                if (notification == null)
+                {
+                    response.StatusCode = HttpStatusCode.NotFound;
+                    response.IsSuccess = false;
+                    response.ErrorMessages.Add("Notification not found");
+                    return NotFound(response);
+                }
+                await _notificationRepository.DeleteAsync(notification);
+                response.StatusCode = HttpStatusCode.NoContent;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in DeleteNotification");
+                response.IsSuccess = false;
+                response.ErrorMessages.Add(ex.Message);
+                response.StatusCode = HttpStatusCode.InternalServerError;
+            }
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+        [HttpGet("user/{userId}/unread")]
+        public async Task<IActionResult> GetUnreadNotifications(int userId)
+        {
+            ApiResponse response = new ApiResponse();
+            try
+            {
+                var unreadNotifications = await _notificationRepository.GetAllAsync(n => n.UserId == userId && !n.IsRead, includedProperties: "Content");
+                response.Result = _mapper.Map<List<NotificationDTO>>(unreadNotifications);
+                response.StatusCode = HttpStatusCode.OK;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error in GetUnreadNotifications");
+                response.IsSuccess = false;
+                response.ErrorMessages.Add(ex.Message);
+                response.StatusCode = HttpStatusCode.InternalServerError;
+            }
+            return StatusCode((int)response.StatusCode, response);
+        }
+
+
+    }
+}
