@@ -48,9 +48,9 @@ namespace StreamingWebAPI.Repository
                 query.AsNoTracking();
             if (includedProperties != null)
             {
-                foreach (var includedProperty in includedProperties.Split(";", StringSplitOptions.RemoveEmptyEntries))
+                foreach (var includedProperty in includedProperties.Split(",", StringSplitOptions.RemoveEmptyEntries))
                 {
-                    query = query.Include(includedProperty);
+                    query = query.Include(includedProperty.Trim());
                 }
             }
             return await query.FirstOrDefaultAsync();
