@@ -27,6 +27,9 @@ namespace StreamingWebAPI.Controllers
 
         [HttpGet("all")]
         [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ApiResponse>> GetContentsList(int pageNumber = 1, int pageSize = 5)
         {
             try
@@ -44,6 +47,7 @@ namespace StreamingWebAPI.Controllers
                 _apiResponse.IsSuccess = false;
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 _apiResponse.ErrorMessages.Add(ex.Message);
+                _apiResponse.IsSuccess = false;
                 return BadRequest(_apiResponse);
             }
         }
@@ -52,6 +56,7 @@ namespace StreamingWebAPI.Controllers
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<ApiResponse>> GetContentById(int id)
         {
             try
@@ -84,14 +89,18 @@ namespace StreamingWebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex.Message);
-                _apiResponse.IsSuccess = false;
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 _apiResponse.ErrorMessages.Add(ex.Message);
+                _apiResponse.IsSuccess = false;
                 return BadRequest(_apiResponse);
             }
         }
 
-        //[HttpGet("readVideo/{id:int}")]
+        [HttpGet("readVideo/{id:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         //public async Task<ActionResult<ApiResponse>> ReadVideo(int id)
         //{
         //    try
@@ -116,13 +125,14 @@ namespace StreamingWebAPI.Controllers
         //            _logger.LogError(message);
         //            return NotFound(_apiResponse);
         //        }
-
         //    }
-        //    catch (Exception ex) {
+        //    catch (Exception ex)
+        //    {
         //        _logger.LogError(ex.Message);
         //        _apiResponse.IsSuccess = false;
         //        _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
         //        _apiResponse.ErrorMessages.Add(ex.Message);
+        //        _apiResponse.IsSuccess = false;
         //        return BadRequest(_apiResponse);
         //    }
         //}
@@ -130,6 +140,7 @@ namespace StreamingWebAPI.Controllers
         [HttpPost("create")]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<ApiResponse>> CreateContent([FromForm] ContentCreateDTO contentCreateDTO)
         {
             try
@@ -139,6 +150,7 @@ namespace StreamingWebAPI.Controllers
                 {
                     _apiResponse.StatusCode = HttpStatusCode.BadGateway;
                     _apiResponse.ErrorMessages.Add("Fields cannot be null");
+                    _apiResponse.IsSuccess = false;
                     return BadRequest(_apiResponse);
                 }
 
@@ -146,6 +158,7 @@ namespace StreamingWebAPI.Controllers
                 {
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
                     _apiResponse.ErrorMessages.Add("VideoFile or Thumbnail is required");
+                    _apiResponse.IsSuccess = false;
                     return BadRequest(_apiResponse);
                 }
 
@@ -199,7 +212,6 @@ namespace StreamingWebAPI.Controllers
 
                 var responseContentObj = await _contentRepository.CreateAsync(content);
 
-                _apiResponse.IsSuccess = true;
                 _apiResponse.StatusCode = HttpStatusCode.Created;
                 _apiResponse.Result = _mapper.Map<ContentDTO>(responseContentObj);
                 return CreatedAtAction(nameof(GetContentById), new { id = responseContentObj.Id }, _apiResponse);
@@ -218,6 +230,7 @@ namespace StreamingWebAPI.Controllers
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<ApiResponse>> DeleteContent(int id)
         {
             try
