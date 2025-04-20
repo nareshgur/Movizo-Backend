@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using StreamingWebAPI;
 using StreamingWebAPI.Data;
 using StreamingWebAPI.Repository;
@@ -26,17 +27,44 @@ builder.Services.AddScoped<IContentRepository, ContentRepository>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
 builder.Services.AddAutoMapper(typeof(MappingConfig));
 builder.Services.AddSwaggerGen();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("AllowAllOrigins", policy =>
+        {
+            policy.AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+        });
+    });
+}else if (builder.Environment.IsProduction())
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("MyCorsPolicy", policy =>
+        {
+            policy.WithOrigins("http://website.com")
+            .WithHeaders("Authorization")
+            .WithMethods("GET", "POST");
+        });
+    });
+}
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-
+    app.UseCors("AllowAllOrigins");
     app.UseSwagger();
     app.UseSwaggerUI();
+}else if (app.Environment.IsProduction())
+{
+    app.UseCors("MyCorsPolicy");
 }
 
-//app.UseExceptionHandler("/api/Exception/handler");
+app.UseExceptionHandler("/api/Exception/handler");
 app.UseStaticFiles();
 app.UseHttpsRedirection();
 
