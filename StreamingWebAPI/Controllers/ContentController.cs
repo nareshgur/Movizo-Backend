@@ -26,6 +26,7 @@ namespace StreamingWebAPI.Controllers
         }
 
         [HttpGet("all")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         public async Task<ActionResult<ApiResponse>> GetContentsList(int pageNumber = 1, int pageSize = 5)
         {
             try
@@ -48,6 +49,9 @@ namespace StreamingWebAPI.Controllers
         }
 
         [HttpGet("contentById/{id:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ApiResponse>> GetContentById(int id)
         {
             try
@@ -87,7 +91,45 @@ namespace StreamingWebAPI.Controllers
             }
         }
 
+        //[HttpGet("readVideo/{id:int}")]
+        //public async Task<ActionResult<ApiResponse>> ReadVideo(int id)
+        //{
+        //    try
+        //    {
+        //        _logger.LogInformation($"Getting Content List with id:{id}");
+        //        if (id == 0)
+        //        {
+        //            string message = "id should not be empty or zero";
+        //            _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+        //            _apiResponse.ErrorMessages.Add(message);
+        //            _apiResponse.IsSuccess = false;
+        //            _logger.LogError(message);
+        //            return BadRequest(_apiResponse);
+        //        }
+        //        Content content = await _contentRepository.GetAsync(c => c.Id == id, tracked: false);
+        //        if (content == null)
+        //        {
+        //            string message = $"content with id: {id} id not found";
+        //            _apiResponse.StatusCode = HttpStatusCode.NotFound;
+        //            _apiResponse.ErrorMessages.Add(message);
+        //            _apiResponse.IsSuccess = false;
+        //            _logger.LogError(message);
+        //            return NotFound(_apiResponse);
+        //        }
+
+        //    }
+        //    catch (Exception ex) {
+        //        _logger.LogError(ex.Message);
+        //        _apiResponse.IsSuccess = false;
+        //        _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+        //        _apiResponse.ErrorMessages.Add(ex.Message);
+        //        return BadRequest(_apiResponse);
+        //    }
+        //}
+
         [HttpPost("create")]
+        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
         public async Task<ActionResult<ApiResponse>> CreateContent([FromForm] ContentCreateDTO contentCreateDTO)
         {
             try
@@ -146,9 +188,8 @@ namespace StreamingWebAPI.Controllers
                 {
                     await contentCreateDTO.ThumbnailFile.CopyToAsync(stream);
                 }
+
                 _logger.LogInformation("uploading thumbnail file");
-
-
                 var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host.Value}{HttpContext.Request.PathBase.Value}";
 
                 var content = _mapper.Map<Content>(contentCreateDTO);
@@ -174,6 +215,9 @@ namespace StreamingWebAPI.Controllers
         }
 
         [HttpDelete("delete/{id:int}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<ActionResult<ApiResponse>> DeleteContent(int id)
         {
             try
