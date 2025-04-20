@@ -22,6 +22,7 @@ builder.Services.AddControllers()
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddOpenApi();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IContentRepository, ContentRepository>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
