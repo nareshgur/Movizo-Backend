@@ -5,7 +5,9 @@ using Microsoft.AspNetCore.Mvc;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
 using StreamingWebAPI.Repository.IRepository;
+using StreamingWebAPI.Services;
 using System.Net;
+using System.Text.RegularExpressions;
 
 namespace StreamingWebAPI.Controllers
 {
@@ -17,12 +19,14 @@ namespace StreamingWebAPI.Controllers
         private readonly ApiResponse _apiResponse;
         private readonly ILogger _logger;
         private readonly IMapper _mapper;
-        public ContentController(ILogger logger, IContentRepository contentRepository, IMapper mapper)
+        private readonly IVideoService _videoService;
+        public ContentController(ILogger logger, IContentRepository contentRepository, IMapper mapper, IVideoService videoService)
         {
             _apiResponse = new();
             _logger = logger;
             _contentRepository = contentRepository;
             _mapper = mapper;
+            _videoService = videoService;
         }
 
         [HttpGet("all")]
@@ -96,49 +100,117 @@ namespace StreamingWebAPI.Controllers
             }
         }
 
-        [HttpGet("readVideo/{id:int}")]
+        [HttpGet("getVideoUrl/{id:int}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        //public async Task<ActionResult<ApiResponse>> ReadVideo(int id)
-        //{
-        //    try
-        //    {
-        //        _logger.LogInformation($"Getting Content List with id:{id}");
-        //        if (id == 0)
-        //        {
-        //            string message = "id should not be empty or zero";
-        //            _apiResponse.StatusCode = HttpStatusCode.BadRequest;
-        //            _apiResponse.ErrorMessages.Add(message);
-        //            _apiResponse.IsSuccess = false;
-        //            _logger.LogError(message);
-        //            return BadRequest(_apiResponse);
-        //        }
-        //        Content content = await _contentRepository.GetAsync(c => c.Id == id, tracked: false);
-        //        if (content == null)
-        //        {
-        //            string message = $"content with id: {id} id not found";
-        //            _apiResponse.StatusCode = HttpStatusCode.NotFound;
-        //            _apiResponse.ErrorMessages.Add(message);
-        //            _apiResponse.IsSuccess = false;
-        //            _logger.LogError(message);
-        //            return NotFound(_apiResponse);
-        //        }
-        //    }
-        //    catch (Exception ex)
-        //    {
-        //        _logger.LogError(ex.Message);
-        //        _apiResponse.IsSuccess = false;
-        //        _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
-        //        _apiResponse.ErrorMessages.Add(ex.Message);
-        //        _apiResponse.IsSuccess = false;
-        //        return BadRequest(_apiResponse);
-        //    }
-        //}
+        public async Task<IActionResult> GetVideoUrl(int id)
+        {
+            try
+            {
+                _logger.LogInformation($"Getting Content List with id:{id}");
+                if (id == 0)
+                {
+                    string message = "id should not be empty or zero";
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return BadRequest(_apiResponse);
+                }
+                var content = await _contentRepository.GetAsync(c => c.Id == id, tracked: false);
+                if (content == null || string.IsNullOrEmpty(content.VideoUrl))
+                {
+                    string message = "Video not found";
+                    _logger.LogError(message);
+                    _apiResponse.IsSuccess = false;
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add(message);
+                    return NotFound(_apiResponse);
+                }
+
+                var videoPath = $"/api/content/streamVideo/{id}";
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.Result = videoPath;
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.IsSuccess = false;
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message;
+                return StatusCode(500, _apiResponse);
+            }
+        }
+
+        [HttpGet("streamVideo/{id:int}")]
+        [ProducesResponseType(StatusCodes.Status206PartialContent)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<IActionResult> StreamVideo(int id)
+        {
+            try
+            {
+                _logger.LogInformation($"Getting Content List with id:{id}");
+                if (id == 0)
+                {
+                    string message = "id should not be empty or zero";
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return BadRequest(_apiResponse);
+                }
+                var content = await _contentRepository.GetAsync(c => c.Id == id, tracked: false);
+                if (content == null || string.IsNullOrEmpty(content.VideoUrl))
+                {
+                    string message = "Video not found";
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return NotFound("Video not found");
+                }
+
+                var rangeHeader = Request.Headers["Range"].ToString();
+                var (videoStream, mimeType, totalLength, start, end) = await _videoService.GetVideoStreamAsync(content.VideoUrl, rangeHeader);
+
+                if (videoStream == null)
+                {
+                    string message = "Video stream not available";
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return NotFound(_apiResponse);
+                }
+
+                Response.StatusCode = (int)HttpStatusCode.PartialContent;
+                Response.ContentType = mimeType ?? "video/mp4";
+                Response.Headers.Add("Content-Range", $"bytes {start}-{end}/{totalLength}");
+                Response.Headers.Add("Accept-Ranges", "bytes");
+                Response.ContentLength = end - start + 1;
+
+                await videoStream.CopyToAsync(Response.Body);
+                await Response.Body.FlushAsync();
+                await videoStream.DisposeAsync();
+                return new EmptyResult();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                _apiResponse.IsSuccess = false;
+                return BadRequest(_apiResponse);
+            }
+        }
 
         [HttpPost("create")]
-        [ProducesResponseType(StatusCodes.Status201Created)]
+        [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<ApiResponse>> CreateContent([FromForm] ContentCreateDTO contentCreateDTO)
@@ -150,7 +222,6 @@ namespace StreamingWebAPI.Controllers
                 {
                     _apiResponse.StatusCode = HttpStatusCode.BadGateway;
                     _apiResponse.ErrorMessages.Add("Fields cannot be null");
-                    _apiResponse.IsSuccess = false;
                     return BadRequest(_apiResponse);
                 }
 
@@ -158,8 +229,9 @@ namespace StreamingWebAPI.Controllers
                 {
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
                     _apiResponse.ErrorMessages.Add("VideoFile or Thumbnail is required");
-                    _apiResponse.IsSuccess = false;
+
                     return BadRequest(_apiResponse);
+
                 }
 
                 //creating filenames
@@ -201,8 +273,9 @@ namespace StreamingWebAPI.Controllers
                 {
                     await contentCreateDTO.ThumbnailFile.CopyToAsync(stream);
                 }
-
                 _logger.LogInformation("uploading thumbnail file");
+
+
                 var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host.Value}{HttpContext.Request.PathBase.Value}";
 
                 var content = _mapper.Map<Content>(contentCreateDTO);
@@ -212,11 +285,14 @@ namespace StreamingWebAPI.Controllers
 
                 var responseContentObj = await _contentRepository.CreateAsync(content);
 
+                _apiResponse.IsSuccess = true;
                 _apiResponse.StatusCode = HttpStatusCode.Created;
                 _apiResponse.Result = _mapper.Map<ContentDTO>(responseContentObj);
-                return CreatedAtAction(nameof(GetContentById), new { id = responseContentObj.Id }, _apiResponse);
+
+                return Ok(_apiResponse);
+
             }
-            catch(Exception ex)
+            catch (Exception ex)
             {
                 _logger.LogError(ex.Message);
                 _apiResponse.IsSuccess = false;
