@@ -8,13 +8,17 @@ namespace StreamingWebAPI.Data
     {
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options) : base(options)
         {
-            
+
         }
 
         public DbSet<User> Users { get; set; }
         public DbSet<Content> Contents { get; set; }
         //public DbSet<Plan> Plans { get; set; }
         //public DbSet<Subscription> Subscriptions { get; set; }
+
+        //Notifications
+        public DbSet<Notification> Notifications { get; set; }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             modelBuilder.Entity<User>(entity =>
@@ -24,6 +28,15 @@ namespace StreamingWebAPI.Data
                           v => v.ToString(),                    // Convert enum to string
                           v => (RolesDTO)Enum.Parse(typeof(RolesDTO), v)); // Convert string back to enum
             });
+            //modelBuilder.Entity<Notification>(entity =>
+            //{
+            //    entity.Property(e => e.Type)
+            //          .HasConversion(
+            //              v => v.ToString(),                    // Convert enum to string
+            //              v => (NotificationType)Enum.Parse(typeof(NotificationType), v)); // Convert string back to enum
+            //});
         }
+
+
     }
 }
