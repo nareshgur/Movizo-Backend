@@ -4,27 +4,12 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-
-
-//Updated upstream
-//using Microsoft.Extensions.DependencyInjection;
-//using Microsoft.Extensions.Options;
-
-using Microsoft.EntityFrameworkCore.Metadata.Internal;
-using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
-
 using StreamingWebAPI;
 using StreamingWebAPI.Data;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Repository;
 using StreamingWebAPI.Repository.IRepository;
 using StreamingWebAPI.Services;
-using Swashbuckle.AspNetCore.SwaggerGen;
-//<<<<<<< Updated upstream
-//using StreamingWebAPI.Services;
-//using Swashbuckle.AspNetCore.SwaggerGen;
-
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Text;
 
