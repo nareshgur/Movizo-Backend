@@ -1,9 +1,9 @@
 ﻿using Microsoft.EntityFrameworkCore;
-using StreamingAPI.Data;
-using StreamingAPI.Repository.IRepository;
+using StreamingWebAPI.Repository.IRepository;
+using StreamingWebAPI.Data;
 using System.Linq.Expressions;
 
-namespace StreamingAPI.Repository
+namespace StreamingWebAPI.Repository
 {
     public class Repository<T> : IRepository<T> where T : class
     {
@@ -48,9 +48,9 @@ namespace StreamingAPI.Repository
                 query.AsNoTracking();
             if (includedProperties != null)
             {
-                foreach (var includedProperty in includedProperties.Split(";", StringSplitOptions.RemoveEmptyEntries))
+                foreach (var includedProperty in includedProperties.Split(",", StringSplitOptions.RemoveEmptyEntries))
                 {
-                    query = query.Include(includedProperty);
+                    query = query.Include(includedProperty.Trim());
                 }
             }
             return await query.FirstOrDefaultAsync();
@@ -61,12 +61,12 @@ namespace StreamingAPI.Repository
             await _applicationDbContext.SaveChangesAsync();
         }
 
-        public async Task<T> UpdateAsync(T entity)
-        {
-            _dbSet.Update(entity);
-            await SaveChanges();
-            return entity;
-        }
+        //public async Task<T> UpdateAsync(T entity)
+        //{
+        //    _dbSet.Update(entity);
+        //    await SaveChanges();
+        //    return entity;
+        //}
 
         public async Task DeleteAsync(T entity)
         {
