@@ -14,6 +14,7 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Security.Claims;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace StreamingWebAPI.Repository
 {
@@ -23,7 +24,7 @@ namespace StreamingWebAPI.Repository
         private readonly ApplicationDbContext _db;
         private readonly UserManager<ApplicationUser> _userManager;
         private readonly RoleManager<IdentityRole> _roleManager;
-        private string secretKey;
+        private string? secretKey;
         private readonly IMapper _mapper;
         protected ApiResponse _response;
         public AuthRepository(ApplicationDbContext applicationDbContext, IConfiguration configuration, UserManager<ApplicationUser> userManager,
@@ -38,25 +39,19 @@ namespace StreamingWebAPI.Repository
             _response = new ApiResponse();
         }
 
-        //public async Task<User> GetUserByEmailAsync(string email)
-        //{
-        //    return await _dbContext.Users
-        //         .FirstOrDefaultAsync(u => u.Email == email);
-        //}
-
-
-        //public async Task<IEnumerable<User>> GetUsersByRoleAsync(RolesDTO role)
-        //{
-        //    return await _dbContext.Users
-        //        .Where(u => u.Role == role)
-        //        .ToListAsync();
-        //}
-
         public bool IsUniqueUser(string username)
         {
-
-            var user = _db.ApplicationUsers.FirstOrDefault(x => x.UserName == username);
-
+            bool checkIsEmail = IsValidEmail(username);
+            ApplicationUser? user = null;
+            if (checkIsEmail)
+            {
+                 user = _db.ApplicationUsers.FirstOrDefault(x => x.Email == username);
+            }
+            else
+            {
+                user = _db.ApplicationUsers.FirstOrDefault(x => x.UserName == username);
+            }
+            
             if (user == null)
             {
                 return true;
@@ -64,59 +59,58 @@ namespace StreamingWebAPI.Repository
             return false;
         }
 
+        public bool IsValidEmail(string email)
+        {
+            string pattern = @"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$";
+            return Regex.IsMatch(email, pattern);
+        }
+
         public async Task<TokenDTO> Login(LoginRequestDTO loginRequestDTO)
         {
-            //var user = await _userManager.FindByNameAsync(loginRequestDTO.UserName);
+            bool checkIsEmail = IsValidEmail(loginRequestDTO.UserName);
 
-            //if (user == null)
-            //{
+            ApplicationUser? user = null;
 
-            //    Console.WriteLine("User not found.");
-            //    return new TokenDTO(); // user not found
-            //}
-
-            //bool isValid = await _userManager.CheckPasswordAsync(user, loginRequestDTO.Password);
-
-            //if (!isValid)
-            //{
-            //    Console.WriteLine("Password is invalid.");
-            //    return new TokenDTO(); // password invalid
-            //}
-            var user = _db.ApplicationUsers
-                .FirstOrDefault(u => u.UserName.ToLower() == loginRequestDTO.UserName.ToLower());
-
-
-            bool isValid = await _userManager.CheckPasswordAsync(user, loginRequestDTO.Password);
-
-            if (user == null || isValid == false)
+            if (checkIsEmail)
             {
-                return new TokenDTO()
+                user = _db.ApplicationUsers
+                    .FirstOrDefault(u => u.Email.ToLower() == loginRequestDTO.UserName.ToLower());
+            }
+            else
+            {
+                user = _db.ApplicationUsers
+                    .FirstOrDefault(u => u.UserName.ToLower() == loginRequestDTO.UserName.ToLower());
+            }
+
+            if (user == null || !await _userManager.CheckPasswordAsync(user, loginRequestDTO.Password))
+            {
+                return new TokenDTO
                 {
-                    AccessToken = ""
-                   
+                    AccessToken = "",
+                    RefreshToken = ""
                 };
             }
+
             var jwtTokenId = $"JTI{Guid.NewGuid()}";
             var accessToken = await GetAccessToken(user, jwtTokenId);
             var refreshToken = await CreateNewRefreshToken(user.Id, jwtTokenId);
-            TokenDTO tokenDTO = new()
+
+            return new TokenDTO
             {
                 AccessToken = accessToken,
-                RefreshToken = refreshToken,
-
+                RefreshToken = refreshToken
             };
-            return tokenDTO;
         }
-        public async Task<AuthDTO> Register(RegistrationRequestDTO registrationRequestDTO)
+
+        public async Task<ApiResponse> Register(RegistrationRequestDTO registrationRequestDTO)
         {
             ApplicationUser user = new()
             {
                 UserName = registrationRequestDTO.UserName,
-                Name = registrationRequestDTO.Name,
-                Email = registrationRequestDTO.UserName,
-                NormalizedEmail = registrationRequestDTO.UserName.ToUpper()
+                Name = registrationRequestDTO.FirstName,
+                Email = registrationRequestDTO.Email,
+                NormalizedEmail = registrationRequestDTO.Email.ToUpper()
             };
-
             try
             {
                 var result = await _userManager.CreateAsync(user, registrationRequestDTO.Password);
@@ -124,7 +118,7 @@ namespace StreamingWebAPI.Repository
                 {
                     // Ensure the role exists in the role manager
                     var roleName = registrationRequestDTO.Role.ToString();
-                    if (! _roleManager.RoleExistsAsync(roleName).GetAwaiter().GetResult())
+                    if (!_roleManager.RoleExistsAsync(roleName).GetAwaiter().GetResult())
                     {
                         var roleResult = await _roleManager.CreateAsync(new IdentityRole(roleName));
                         if (!roleResult.Succeeded)
@@ -133,7 +127,7 @@ namespace StreamingWebAPI.Repository
                             _response.StatusCode = HttpStatusCode.BadRequest;
                             _response.IsSuccess = false;
                             _response.ErrorMessages.Add("Failed to create role");
-                            return null;
+                            return _response;
                         }
                     }
 
@@ -145,7 +139,7 @@ namespace StreamingWebAPI.Repository
                         _response.StatusCode = HttpStatusCode.BadRequest;
                         _response.IsSuccess = false;
                         _response.ErrorMessages.Add("Failed to assign role");
-                        return null;
+                        return _response;
                     }
 
                     // Save changes to the database
@@ -155,20 +149,29 @@ namespace StreamingWebAPI.Repository
                         .FirstOrDefault(u => u.UserName == registrationRequestDTO.UserName);
 
                     // Map the user to the DTO
-                    return _mapper.Map<AuthDTO>(userToReturn);
+                    _response.StatusCode = HttpStatusCode.OK;
+                    _response.Result = _mapper.Map<AuthDTO>(userToReturn);
+                    return _response;
+                }
+                else
+                {
+                    var errors = result.Errors.ToList();
+                    _response.StatusCode = HttpStatusCode.BadRequest;
+                    _response.IsSuccess = false;
+                    foreach (var error in errors) { 
+                        _response.ErrorMessages.Add(error.Description);
+                    }
+                    return _response;
                 }
             }
             catch (Exception ex)
             {
-                // Log the error
                 _response.StatusCode = HttpStatusCode.InternalServerError;
                 _response.IsSuccess = false;
                 _response.ErrorMessages.Add("Error while registering: " + ex.Message);
+                return _response;
             }
-
-            return new AuthDTO();
         }
-
 
         public async Task<string> GetAccessToken(ApplicationUser user, string jwtTokenId)
         {
@@ -190,8 +193,8 @@ namespace StreamingWebAPI.Repository
                 }),
 
                 Expires = DateTime.UtcNow.AddMinutes(1),
-                Issuer = "https://magicvilla-api.com",
-                Audience = "https://test-magic-api.com",
+                Issuer = "https://stremingapp.com",
+                Audience = "https://stremingapp.com",
                 SigningCredentials = new(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
             };
 
@@ -266,7 +269,6 @@ namespace StreamingWebAPI.Repository
             await MarkAllTokenInChainAsInvalid(existingRefreshingToken.UserId, existingRefreshingToken.JwtTokenId);
         }
 
-
         private async Task<string> CreateNewRefreshToken(string userId, string tokenId)
         {
             RefreshToken refreshToken = new()
@@ -281,40 +283,34 @@ namespace StreamingWebAPI.Repository
             await _db.SaveChangesAsync();
             return refreshToken.Refresh_Token;
         }
+        
         private bool GetAccessTokenData(string accessToken, string expectedUserId, string expectedTokenId)
         {
             try
             {
                 var tokenHandler = new JwtSecurityTokenHandler();
                 var jwt = tokenHandler.ReadJwtToken(accessToken);
-                var jwtTokenId = jwt.Claims.FirstOrDefault(u => u.Type == JwtRegisteredClaimNames.Jti).Value;
-                var userId = jwt.Claims.FirstOrDefault(u => u.Type == JwtRegisteredClaimNames.Sub).Value;
+                var jwtTokenId = jwt?.Claims?.FirstOrDefault(u => u.Type == JwtRegisteredClaimNames.Jti)?.Value;
+                var userId = jwt?.Claims?.FirstOrDefault(u => u.Type == JwtRegisteredClaimNames.Sub)?.Value;
                 return userId == expectedUserId && jwtTokenId == expectedTokenId;
             }
             catch
             {
                 return false;
             }
-
-
         }
+        
         private async Task MarkAllTokenInChainAsInvalid(string userId, string tokenId)
         {
             await _db.RefreshTokens.Where(u => u.UserId == userId
                && u.JwtTokenId == tokenId)
                    .ExecuteUpdateAsync(u => u.SetProperty(refreshToken => refreshToken.IsValid, false));
-
-
         }
+        
         private Task MarkTokenAsInvalid(RefreshToken refreshToken)
         {
-
-
             refreshToken.IsValid = false;
             return _db.SaveChangesAsync();
-
         }
-
-
     }
 }
