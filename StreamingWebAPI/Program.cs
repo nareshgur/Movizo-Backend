@@ -1,10 +1,25 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+<<<<<<< Updated upstream
 using Microsoft.Extensions.DependencyInjection;
+=======
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+>>>>>>> Stashed changes
 using StreamingWebAPI;
 using StreamingWebAPI.Data;
+using StreamingWebAPI.Models;
 using StreamingWebAPI.Repository;
 using StreamingWebAPI.Repository.IRepository;
+<<<<<<< Updated upstream
 using StreamingWebAPI.Services;
+=======
+using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Text;
+>>>>>>> Stashed changes
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,7 +36,9 @@ builder.Services.AddControllers()
     });
 
 builder.Services.AddSwaggerGen();
-
+builder.Services.AddTransient<IConfigureOptions<SwaggerGenOptions>, ConfigureSwaggerOptions>();
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
+    .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddOpenApi();
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IUserRepository, UserRepository>();
@@ -29,6 +46,7 @@ builder.Services.AddScoped<IContentRepository, ContentRepository>();
 builder.Services.AddScoped<IVideoService, VideoService>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
 builder.Services.AddAutoMapper(typeof(MappingConfig));
+<<<<<<< Updated upstream
 builder.Services.AddSwaggerGen();
 if (builder.Environment.IsDevelopment())
 {
@@ -53,6 +71,47 @@ if (builder.Environment.IsDevelopment())
         });
     });
 }
+=======
+
+builder.Services.AddApiVersioning(options =>
+{
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+    //options.ReportApiVersions = true;
+});
+
+builder.Services.AddVersionedApiExplorer(options =>
+{
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true;
+});
+
+//builder.Services.AddSingleton<JwtToken>();
+builder.Services.AddScoped<IAuthRepository, AuthRepository>();
+var key = builder.Configuration.GetValue<string>("ApiSettings:Secret");
+builder.Services.AddAuthentication(x =>
+{
+    x.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    x.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+
+}).AddJwtBearer(x => {
+    x.RequireHttpsMetadata = false;
+    x.SaveToken = true;
+    x.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(key)),
+        ValidateIssuer = true,
+        ValidIssuer = "https://magicvilla-api.com",
+        ValidAudience = "dotnetmastery.com",
+
+        ValidateAudience = true,
+        ClockSkew = TimeSpan.Zero,
+    };
+
+
+}); ;
+>>>>>>> Stashed changes
 
 var app = builder.Build();
 
@@ -69,7 +128,7 @@ if (app.Environment.IsDevelopment())
 
 app.UseStaticFiles();
 app.UseHttpsRedirection();
-
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
