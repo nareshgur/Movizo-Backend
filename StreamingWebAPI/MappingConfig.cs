@@ -19,21 +19,16 @@ namespace StreamingWebAPI
             //content
             CreateMap<Content, ContentDTO>().ReverseMap();
             CreateMap<Content, ContentCreateDTO>().ReverseMap();
-<<<<<<< Updated upstream
 
             //Notification
             CreateMap<Notification, NotificationDTO>().ReverseMap();
             CreateMap<Notification, NotificationUpdateDTO>().ReverseMap();
 
             CreateMap<NotificationCreateDTO, Notification>()
-      .ForMember(dest => dest.Type, opt => opt.MapFrom(src => src.Type));
+            .ForMember(dest => dest.Type, opt => opt.MapFrom(src => src.Type));
 
-        
-    }
-=======
             CreateMap<ApplicationUser, AuthDTO>().ReverseMap();
-            
         }
->>>>>>> Stashed changes
+
     }
 }

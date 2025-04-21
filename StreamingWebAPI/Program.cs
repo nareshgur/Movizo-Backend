@@ -2,24 +2,32 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-<<<<<<< Updated upstream
-using Microsoft.Extensions.DependencyInjection;
-=======
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+
+
+//Updated upstream
+//using Microsoft.Extensions.DependencyInjection;
+//using Microsoft.Extensions.Options;
+
 using Microsoft.EntityFrameworkCore.Metadata.Internal;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
->>>>>>> Stashed changes
+
 using StreamingWebAPI;
 using StreamingWebAPI.Data;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Repository;
 using StreamingWebAPI.Repository.IRepository;
-<<<<<<< Updated upstream
 using StreamingWebAPI.Services;
-=======
+using Swashbuckle.AspNetCore.SwaggerGen;
+//<<<<<<< Updated upstream
+//using StreamingWebAPI.Services;
+//using Swashbuckle.AspNetCore.SwaggerGen;
+
 using Swashbuckle.AspNetCore.SwaggerGen;
 using System.Text;
->>>>>>> Stashed changes
+
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -46,7 +54,7 @@ builder.Services.AddScoped<IContentRepository, ContentRepository>();
 builder.Services.AddScoped<IVideoService, VideoService>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
 builder.Services.AddAutoMapper(typeof(MappingConfig));
-<<<<<<< Updated upstream
+
 builder.Services.AddSwaggerGen();
 if (builder.Environment.IsDevelopment())
 {
@@ -71,7 +79,7 @@ if (builder.Environment.IsDevelopment())
         });
     });
 }
-=======
+
 
 builder.Services.AddApiVersioning(options =>
 {
@@ -110,8 +118,8 @@ builder.Services.AddAuthentication(x =>
     };
 
 
-}); ;
->>>>>>> Stashed changes
+}); 
+
 
 var app = builder.Build();
 
