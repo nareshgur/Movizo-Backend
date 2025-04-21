@@ -1,21 +1,134 @@
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+<<<<<<< Updated upstream
+using Microsoft.Extensions.DependencyInjection;
+=======
+using Microsoft.EntityFrameworkCore.Metadata.Internal;
+using Microsoft.Extensions.Options;
+using Microsoft.IdentityModel.Tokens;
+>>>>>>> Stashed changes
+using StreamingWebAPI;
+using StreamingWebAPI.Data;
+using StreamingWebAPI.Models;
+using StreamingWebAPI.Repository;
+using StreamingWebAPI.Repository.IRepository;
+<<<<<<< Updated upstream
+using StreamingWebAPI.Services;
+=======
+using Swashbuckle.AspNetCore.SwaggerGen;
+using System.Text;
+>>>>>>> Stashed changes
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
+builder.Services.AddDbContext<ApplicationDbContext>(options =>
+{
+    options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
+});
 
-builder.Services.AddControllers();
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
+builder.Services.AddControllers()
+    .AddJsonOptions(options =>
+    {
+        options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+    });
+
+builder.Services.AddSwaggerGen();
+builder.Services.AddTransient<IConfigureOptions<SwaggerGenOptions>, ConfigureSwaggerOptions>();
+builder.Services.AddIdentity<ApplicationUser, IdentityRole>()
+    .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddOpenApi();
+builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IContentRepository, ContentRepository>();
+builder.Services.AddScoped<IVideoService, VideoService>();
+builder.Services.AddSingleton<ILogger, Logger<string>>();
+builder.Services.AddAutoMapper(typeof(MappingConfig));
+<<<<<<< Updated upstream
+builder.Services.AddSwaggerGen();
+if (builder.Environment.IsDevelopment())
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("AllowAllOrigins", policy =>
+        {
+            policy.AllowAnyOrigin()
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+        });
+    });
+}else if (builder.Environment.IsProduction())
+{
+    builder.Services.AddCors(options =>
+    {
+        options.AddPolicy("MyCorsPolicy", policy =>
+        {
+            policy.WithOrigins("http://website.com")
+            .WithHeaders("Authorization")
+            .WithMethods("GET", "POST");
+        });
+    });
+}
+=======
+
+builder.Services.AddApiVersioning(options =>
+{
+    options.AssumeDefaultVersionWhenUnspecified = true;
+    options.DefaultApiVersion = new ApiVersion(1, 0);
+    //options.ReportApiVersions = true;
+});
+
+builder.Services.AddVersionedApiExplorer(options =>
+{
+    options.GroupNameFormat = "'v'VVV";
+    options.SubstituteApiVersionInUrl = true;
+});
+
+//builder.Services.AddSingleton<JwtToken>();
+builder.Services.AddScoped<IAuthRepository, AuthRepository>();
+var key = builder.Configuration.GetValue<string>("ApiSettings:Secret");
+builder.Services.AddAuthentication(x =>
+{
+    x.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
+    x.DefaultChallengeScheme = JwtBearerDefaults.AuthenticationScheme;
+
+}).AddJwtBearer(x => {
+    x.RequireHttpsMetadata = false;
+    x.SaveToken = true;
+    x.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuerSigningKey = true,
+        IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(key)),
+        ValidateIssuer = true,
+        ValidIssuer = "https://magicvilla-api.com",
+        ValidAudience = "dotnetmastery.com",
+
+        ValidateAudience = true,
+        ClockSkew = TimeSpan.Zero,
+    };
+
+
+}); ;
+>>>>>>> Stashed changes
 
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseCors("AllowAllOrigins");
+    app.UseSwagger();
+    app.UseSwaggerUI();
+}else if (app.Environment.IsProduction())
+{
+    app.UseCors("MyCorsPolicy");
 }
 
+app.UseStaticFiles();
 app.UseHttpsRedirection();
-
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();

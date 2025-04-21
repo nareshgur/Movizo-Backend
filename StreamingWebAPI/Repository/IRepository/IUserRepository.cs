@@ -1,8 +1,10 @@
-﻿using StreamingAPI.Models;
+using StreamingWebAPI.Models;
+using StreamingWebAPI.Models.DTO.UserDTOS;
 
-namespace StreamingAPI.Repository.IRepository
+namespace StreamingWebAPI.Repository.IRepository
 {
     public interface IUserRepository:IRepository<User>
     {
+        Task<User> UpdateUser(User obj);
     }
 }

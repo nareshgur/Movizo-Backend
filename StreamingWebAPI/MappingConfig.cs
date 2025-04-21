@@ -1,0 +1,39 @@
+﻿using AutoMapper;
+using StreamingWebAPI.Helpers;
+using StreamingWebAPI.Models;
+using StreamingWebAPI.Models.DTO.AuthDTOS;
+using StreamingWebAPI.Models.DTO.ContentDTOS;
+using StreamingWebAPI.Models.DTO.NotificationDTOS;
+using StreamingWebAPI.Models.DTO.UserDTOS;
+
+namespace StreamingWebAPI
+{
+    public class MappingConfig:Profile
+    {
+        public MappingConfig()
+        {
+            //user
+            CreateMap<User, UserDTO>().ReverseMap();
+            CreateMap<User, UserCreateDTO>().ReverseMap();
+            CreateMap<User, UserUpdateDTO>().ReverseMap();
+            //content
+            CreateMap<Content, ContentDTO>().ReverseMap();
+            CreateMap<Content, ContentCreateDTO>().ReverseMap();
+<<<<<<< Updated upstream
+
+            //Notification
+            CreateMap<Notification, NotificationDTO>().ReverseMap();
+            CreateMap<Notification, NotificationUpdateDTO>().ReverseMap();
+
+            CreateMap<NotificationCreateDTO, Notification>()
+      .ForMember(dest => dest.Type, opt => opt.MapFrom(src => src.Type));
+
+        
+    }
+=======
+            CreateMap<ApplicationUser, AuthDTO>().ReverseMap();
+            
+        }
+>>>>>>> Stashed changes
+    }
+}
