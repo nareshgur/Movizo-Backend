@@ -140,7 +140,7 @@ namespace StreamingWebAPI.Controllers
                 _logger.LogError(ex.Message);
                 _apiResponse.IsSuccess = false;
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
-                _apiResponse.ErrorMessages.Add(ex.Message;
+                _apiResponse.ErrorMessages.Add(ex.Message);
                 return StatusCode(500, _apiResponse);
             }
         }

@@ -44,10 +44,12 @@ namespace StreamingWebAPI.Controllers
                 _response.StatusCode = HttpStatusCode.BadRequest;
                 _response.IsSuccess = false;
                 _response.ErrorMessages.Add("Error while Registering");
+                
                 return BadRequest(_response);
             }
             _response.StatusCode = HttpStatusCode.OK;
             _response.IsSuccess = true;
+            _response.Result = "Regsitration success";
             return Ok(_response);
        
         }
