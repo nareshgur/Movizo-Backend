@@ -15,7 +15,7 @@ namespace StreamingWebAPI.Data
         public DbSet<RefreshToken> RefreshTokens { get; set; }
         public DbSet<User> Users { get; set; }
         public DbSet<Content> Contents { get; set; }
-        //public DbSet<Plan> Plans { get; set; }
+        public DbSet<Plan> Plans { get; set; }
         //public DbSet<Subscription> Subscriptions { get; set; }
 
         //Notifications
@@ -31,6 +31,16 @@ namespace StreamingWebAPI.Data
                           v => v.ToString(),                    // Convert enum to string
                           v => (RolesDTO)Enum.Parse(typeof(RolesDTO), v)); // Convert string back to enum
             });
+
+            modelBuilder.Entity<Plan>(entity =>
+            {
+                entity.Property(e => e.Name)
+                      .HasConversion(
+                          v => v.ToString(),                    // Convert enum to string
+                          v => (PlanType)Enum.Parse(typeof(PlanType), v)); // Convert string back to enum
+            });
+
+
             //modelBuilder.Entity<Notification>(entity =>
             //{
             //    entity.Property(e => e.Type)
