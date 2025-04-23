@@ -302,10 +302,15 @@ namespace StreamingWebAPI.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("Type")
-                        .HasColumnType("int");
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
-                    b.Property<int>("UserId")
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<int?>("UserId1")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
@@ -313,6 +318,8 @@ namespace StreamingWebAPI.Migrations
                     b.HasIndex("ContentId");
 
                     b.HasIndex("UserId");
+
+                    b.HasIndex("UserId1");
 
                     b.ToTable("Notifications");
                 });
@@ -536,11 +543,15 @@ namespace StreamingWebAPI.Migrations
                         .WithMany()
                         .HasForeignKey("ContentId");
 
-                    b.HasOne("StreamingWebAPI.Models.User", "User")
-                        .WithMany("Notifications")
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.HasOne("StreamingWebAPI.Models.User", null)
+                        .WithMany("Notifications")
+                        .HasForeignKey("UserId1");
 
                     b.Navigation("Content");
 

@@ -1,4 +1,5 @@
-﻿using StreamingWebAPI.Models.DTO.ContentDTOS;
+﻿using StreamingWebAPI.Helpers;
+using StreamingWebAPI.Models.DTO.ContentDTOS;
 
 namespace StreamingWebAPI.Models.DTO.NotificationDTOS
 {
@@ -6,7 +7,7 @@ namespace StreamingWebAPI.Models.DTO.NotificationDTOS
     {
         public int Id { get; set; }
 
-        public int UserId { get; set; }
+        public string UserId { get; set; }
 
         public string Title { get; set; }
 
@@ -15,8 +16,9 @@ namespace StreamingWebAPI.Models.DTO.NotificationDTOS
         public int? ContentId { get; set; }
 
         public ContentDTO? Content { get; set; }
+        public ApplicationUser? User { get; set; }
 
-        public string Type { get; set; } // Enum as string
+        public NotificationType Type { get; set; } // Enum as string
 
         public DateTime CreatedAt { get; set; }
 

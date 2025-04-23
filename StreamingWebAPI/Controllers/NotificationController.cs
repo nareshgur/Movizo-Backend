@@ -54,7 +54,7 @@ namespace StreamingWebAPI.Controllers
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetUserNotifications(int userId)
+        public async Task<IActionResult> GetUserNotifications(string userId)
         {
             ApiResponse response = new ApiResponse();
             try
@@ -203,7 +203,7 @@ namespace StreamingWebAPI.Controllers
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
-        public async Task<IActionResult> GetUnreadNotifications(int userId)
+        public async Task<IActionResult> GetUnreadNotifications(string userId)
         {
             ApiResponse response = new ApiResponse();
             try
