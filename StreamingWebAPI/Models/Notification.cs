@@ -7,8 +7,8 @@ namespace StreamingWebAPI.Models
         public int Id { get; set; }
 
         // Who the notification is for
-        public int UserId { get; set; }
-        public User User { get; set; }
+        public string UserId { get; set; }
+        public ApplicationUser User { get; set; }
 
         // The content of the notification
         public string Title { get; set; }           // e.g. "New Season Released!"

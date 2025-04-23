@@ -41,13 +41,13 @@ namespace StreamingWebAPI.Data
             });
 
 
-            //modelBuilder.Entity<Notification>(entity =>
-            //{
-            //    entity.Property(e => e.Type)
-            //          .HasConversion(
-            //              v => v.ToString(),                    // Convert enum to string
-            //              v => (NotificationType)Enum.Parse(typeof(NotificationType), v)); // Convert string back to enum
-            //});
+            modelBuilder.Entity<Notification>(entity =>
+            {
+                entity.Property(e => e.Type)
+                      .HasConversion(
+                          v => v.ToString(),                    // Convert enum to string
+                          v => (NotificationType)Enum.Parse(typeof(NotificationType), v)); // Convert string back to enum
+            });
         }
 
 
