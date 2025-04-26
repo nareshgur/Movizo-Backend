@@ -65,7 +65,7 @@ namespace StreamingWebAPI.Controllers
         {
             try
             {
-                _logger.LogInformation($"Getting Content List with id:{id}");
+                _logger.LogInformation($"Getting Content details with id:{id}");
                 if(id == 0)
                 {
                     string message = "id should not be empty or zero";
