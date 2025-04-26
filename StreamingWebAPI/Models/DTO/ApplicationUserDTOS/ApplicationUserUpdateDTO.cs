@@ -1,0 +1,12 @@
+﻿namespace StreamingWebAPI.Models.DTO.ApplicationUserDTOS
+{
+    public class ApplicationUserUpdateDTO
+    {
+        public string Id { get; set; }
+        public string UserName { get; set; }
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public DateTime? JoinedDate { get; set; } = DateTime.Now;
+        public bool IsVerified { get; set; } = true;
+    }
+}
