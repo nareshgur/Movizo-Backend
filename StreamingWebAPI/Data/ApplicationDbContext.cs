@@ -13,10 +13,12 @@ namespace StreamingWebAPI.Data
         }
         public DbSet<ApplicationUser> ApplicationUsers { get; set; }
         public DbSet<RefreshToken> RefreshTokens { get; set; }
-        public DbSet<User> Users { get; set; }
+        //public DbSet<User> Users { get; set; }
         public DbSet<Content> Contents { get; set; }
         public DbSet<Plan> Plans { get; set; }
-        //public DbSet<Subscription> Subscriptions { get; set; }
+        public DbSet<Subscription> Subscriptions { get; set; }
+        public DbSet<Payment> Payments { get; set; }
+        public DbSet<PaymentMethod> PaymentMethods { get; set; }
 
         //Notifications
         public DbSet<Notification> Notifications { get; set; }
@@ -24,13 +26,7 @@ namespace StreamingWebAPI.Data
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
-            modelBuilder.Entity<User>(entity =>
-            {
-                entity.Property(e => e.Role)
-                      .HasConversion(
-                          v => v.ToString(),                    // Convert enum to string
-                          v => (RolesDTO)Enum.Parse(typeof(RolesDTO), v)); // Convert string back to enum
-            });
+           
 
             modelBuilder.Entity<Plan>(entity =>
             {
@@ -48,6 +44,19 @@ namespace StreamingWebAPI.Data
                           v => v.ToString(),                    // Convert enum to string
                           v => (NotificationType)Enum.Parse(typeof(NotificationType), v)); // Convert string back to enum
             });
+
+
+            modelBuilder.Entity<Payment>()
+                .HasOne(p => p.PaymentMethod)
+                .WithMany()
+                .HasForeignKey(p => p.PaymentMethodId)
+                .OnDelete(DeleteBehavior.Restrict);  // <-- Important
+
+            modelBuilder.Entity<Payment>()
+                .HasOne(p => p.User)
+                .WithMany()
+                .HasForeignKey(p => p.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         }
 
 

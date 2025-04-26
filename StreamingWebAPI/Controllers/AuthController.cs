@@ -4,7 +4,6 @@ using Microsoft.AspNetCore.Mvc;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Repository.IRepository;
 using System.Net;
-using StreamingWebAPI.Models.DTO.UserDTOS;
 using StreamingWebAPI.Repository;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
 using Microsoft.AspNetCore.Http.HttpResults;

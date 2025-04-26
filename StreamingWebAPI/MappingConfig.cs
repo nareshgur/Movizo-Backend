@@ -5,7 +5,6 @@ using StreamingWebAPI.Models.DTO.AuthDTOS;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
 using StreamingWebAPI.Models.DTO.NotificationDTOS;
 using StreamingWebAPI.Models.DTO.PlanDTOS;
-using StreamingWebAPI.Models.DTO.UserDTOS;
 
 namespace StreamingWebAPI
 {
@@ -13,10 +12,7 @@ namespace StreamingWebAPI
     {
         public MappingConfig()
         {
-            //user
-            CreateMap<User, UserDTO>().ReverseMap();
-            CreateMap<User, UserCreateDTO>().ReverseMap();
-            CreateMap<User, UserUpdateDTO>().ReverseMap();
+            
             //content
             CreateMap<Content, ContentDTO>().ReverseMap();
             CreateMap<Content, ContentCreateDTO>().ReverseMap();

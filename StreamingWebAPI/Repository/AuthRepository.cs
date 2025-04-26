@@ -8,7 +8,6 @@ using StreamingWebAPI.Data;
 using StreamingWebAPI.Helpers;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
-using StreamingWebAPI.Models.DTO.UserDTOS;
 using StreamingWebAPI.Repository.IRepository;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
@@ -18,7 +17,7 @@ using System.Text.RegularExpressions;
 
 namespace StreamingWebAPI.Repository
 {
-    public class AuthRepository : Repository<User>, IAuthRepository
+    public class AuthRepository : Repository<ApplicationUser>, IAuthRepository
     {
         private readonly IConfiguration _configuration;
         private readonly ApplicationDbContext _db;
@@ -107,7 +106,8 @@ namespace StreamingWebAPI.Repository
             ApplicationUser user = new()
             {
                 UserName = registrationRequestDTO.UserName,
-                Name = registrationRequestDTO.FirstName,
+                FirstName = registrationRequestDTO.FirstName,
+                LastName = registrationRequestDTO.LastName,
                 Email = registrationRequestDTO.Email,
                 NormalizedEmail = registrationRequestDTO.Email.ToUpper()
             };
