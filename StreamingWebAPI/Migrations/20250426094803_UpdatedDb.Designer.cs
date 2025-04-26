@@ -12,8 +12,8 @@ using StreamingWebAPI.Data;
 namespace StreamingWebAPI.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250423041523_NotificationModelUpdated")]
-    partial class NotificationModelUpdated
+    [Migration("20250426094803_UpdatedDb")]
+    partial class UpdatedDb
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -177,15 +177,25 @@ namespace StreamingWebAPI.Migrations
                     b.Property<bool>("EmailConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<bool>("IsVerified")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("JoinedDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("bit");
 
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("datetimeoffset");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -313,18 +323,73 @@ namespace StreamingWebAPI.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<int?>("UserId1")
-                        .HasColumnType("int");
-
                     b.HasKey("Id");
 
                     b.HasIndex("ContentId");
 
                     b.HasIndex("UserId");
 
-                    b.HasIndex("UserId1");
-
                     b.ToTable("Notifications");
+                });
+
+            modelBuilder.Entity("StreamingWebAPI.Models.Payment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<double>("Amount")
+                        .HasColumnType("float");
+
+                    b.Property<string>("ApplicationUserId")
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<DateTime>("PaymentDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("PaymentMethodId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicationUserId");
+
+                    b.HasIndex("PaymentMethodId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Payments");
+                });
+
+            modelBuilder.Entity("StreamingWebAPI.Models.PaymentMethod", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("PaymentType")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("PaymentMethods");
                 });
 
             modelBuilder.Entity("StreamingWebAPI.Models.Plan", b =>
@@ -411,8 +476,9 @@ namespace StreamingWebAPI.Migrations
                     b.Property<int>("Status")
                         .HasColumnType("int");
 
-                    b.Property<int>("UserId")
-                        .HasColumnType("int");
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
 
@@ -421,10 +487,10 @@ namespace StreamingWebAPI.Migrations
                     b.HasIndex("UserId")
                         .IsUnique();
 
-                    b.ToTable("Subscription");
+                    b.ToTable("Subscriptions");
                 });
 
-            modelBuilder.Entity("StreamingWebAPI.Models.Suggestion", b =>
+            modelBuilder.Entity("StreamingWebAPI.Models.WatchHistory", b =>
                 {
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
@@ -435,8 +501,18 @@ namespace StreamingWebAPI.Migrations
                     b.Property<int>("ContentId")
                         .HasColumnType("int");
 
-                    b.Property<int?>("UserId")
-                        .HasColumnType("int");
+                    b.Property<DateTime>("EndTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("StartTime")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<TimeOnly>("WatchedDuration")
+                        .HasColumnType("time");
 
                     b.HasKey("Id");
 
@@ -444,49 +520,7 @@ namespace StreamingWebAPI.Migrations
 
                     b.HasIndex("UserId");
 
-                    b.ToTable("Suggestion");
-                });
-
-            modelBuilder.Entity("StreamingWebAPI.Models.User", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int");
-
-                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<DateOnly>("DateOfBirth")
-                        .HasColumnType("date");
-
-                    b.Property<string>("Email")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("FirstName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<bool>("IsVerified")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("JoinedDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<string>("LastName")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Password")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.Property<string>("Role")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Users");
+                    b.ToTable("WatchHistory");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -547,16 +581,46 @@ namespace StreamingWebAPI.Migrations
                         .HasForeignKey("ContentId");
 
                     b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
+                        .WithMany("Notifications")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Content");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StreamingWebAPI.Models.Payment", b =>
+                {
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", null)
+                        .WithMany("Payments")
+                        .HasForeignKey("ApplicationUserId");
+
+                    b.HasOne("StreamingWebAPI.Models.PaymentMethod", "PaymentMethod")
+                        .WithMany()
+                        .HasForeignKey("PaymentMethodId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("StreamingWebAPI.Models.User", null)
-                        .WithMany("Notifications")
-                        .HasForeignKey("UserId1");
+                    b.Navigation("PaymentMethod");
 
-                    b.Navigation("Content");
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StreamingWebAPI.Models.PaymentMethod", b =>
+                {
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("User");
                 });
@@ -569,7 +633,7 @@ namespace StreamingWebAPI.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("StreamingWebAPI.Models.User", "User")
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
                         .WithOne("Subscription")
                         .HasForeignKey("StreamingWebAPI.Models.Subscription", "UserId")
                         .OnDelete(DeleteBehavior.Cascade)
@@ -580,7 +644,7 @@ namespace StreamingWebAPI.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("StreamingWebAPI.Models.Suggestion", b =>
+            modelBuilder.Entity("StreamingWebAPI.Models.WatchHistory", b =>
                 {
                     b.HasOne("StreamingWebAPI.Models.Content", "Content")
                         .WithMany()
@@ -588,26 +652,32 @@ namespace StreamingWebAPI.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("StreamingWebAPI.Models.User", null)
-                        .WithMany("Suggestions")
-                        .HasForeignKey("UserId");
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
+                        .WithMany("WatchHistory")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("Content");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StreamingWebAPI.Models.ApplicationUser", b =>
+                {
+                    b.Navigation("Notifications");
+
+                    b.Navigation("Payments");
+
+                    b.Navigation("Subscription")
+                        .IsRequired();
+
+                    b.Navigation("WatchHistory");
                 });
 
             modelBuilder.Entity("StreamingWebAPI.Models.Plan", b =>
                 {
                     b.Navigation("Subscriptions");
-                });
-
-            modelBuilder.Entity("StreamingWebAPI.Models.User", b =>
-                {
-                    b.Navigation("Notifications");
-
-                    b.Navigation("Subscription")
-                        .IsRequired();
-
-                    b.Navigation("Suggestions");
                 });
 #pragma warning restore 612, 618
         }

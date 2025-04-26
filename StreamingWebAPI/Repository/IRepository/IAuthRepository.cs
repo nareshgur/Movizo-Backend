@@ -1,11 +1,11 @@
 ﻿using StreamingWebAPI.Helpers;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
-using StreamingWebAPI.Models.DTO.UserDTOS;
+
 
 namespace StreamingWebAPI.Repository.IRepository
 {
-    public interface IAuthRepository : IRepository<User>
+    public interface IAuthRepository : IRepository<ApplicationUser>
     {
         bool IsUniqueUser(string username);
 
