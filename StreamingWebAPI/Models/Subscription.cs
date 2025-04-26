@@ -8,7 +8,7 @@ namespace StreamingWebAPI.Models
         [Key]
         public int Id { get; set; }
         [Required]
-        public int UserId { get; set; }
+        public string UserId { get; set; }
         [Required]
         public int PlanId { get; set; }
         [Required]
@@ -16,7 +16,7 @@ namespace StreamingWebAPI.Models
         [Required]
         public DateTime EndDate { get; set; }
         public Status Status { get; set; }
-        public User User { get; set; }
+        public ApplicationUser User { get; set; }
         public Plan Plan { get; set; }
 
     }

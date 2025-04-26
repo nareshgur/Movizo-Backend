@@ -7,8 +7,8 @@ namespace StreamingWebAPI.Models
     {
         public int Id { get; set; }
         public PaymentTypes  PaymentType { get; set; }
-        public int UserId { get; set; }
-        public User User { get; set; }
+        public string UserId { get; set; }
+        public ApplicationUser User { get; set; }
 
     }
 }

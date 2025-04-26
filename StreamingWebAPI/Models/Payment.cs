@@ -5,7 +5,8 @@ namespace StreamingWebAPI.Models
     public class Payment
     {
         public int Id { get; set; }
-        public int UserId { get; set; }
+        public string UserId { get; set; }
+        public ApplicationUser User { get; set; }
         public double Amount { get; set; }
         public int PaymentMethodId { get; set; }
         public PaymentMethod PaymentMethod { get; set; }
