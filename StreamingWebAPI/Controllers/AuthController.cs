@@ -7,6 +7,7 @@ using System.Net;
 using StreamingWebAPI.Repository;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
 using Microsoft.AspNetCore.Http.HttpResults;
+using StreamingWebAPI.Helpers;
 
 namespace StreamingWebAPI.Controllers
 {
@@ -47,6 +48,17 @@ namespace StreamingWebAPI.Controllers
             if (!ifUserEmailUnique)
             {
                 string message = "Email already exists";
+                _logger.LogError(message);
+                _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                _apiResponse.IsSuccess = false;
+                _apiResponse.ErrorMessages.Add(message);
+                return BadRequest(_apiResponse);
+            }
+
+
+            if (model.Role != RolesDTO.User && model.Role != RolesDTO.ContentCreator)
+            {
+                string message = $"unable the create the user with {model.Role} role";
                 _logger.LogError(message);
                 _apiResponse.StatusCode = HttpStatusCode.BadRequest;
                 _apiResponse.IsSuccess = false;
