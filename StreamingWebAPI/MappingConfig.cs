@@ -6,6 +6,7 @@ using StreamingWebAPI.Models.DTO.AuthDTOS;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
 using StreamingWebAPI.Models.DTO.NotificationDTOS;
 using StreamingWebAPI.Models.DTO.PlanDTOS;
+using StreamingWebAPI.Models.DTO.SubscriptionDTOS;
 
 namespace StreamingWebAPI
 {
@@ -32,6 +33,12 @@ namespace StreamingWebAPI
             CreateMap<Plan, PlanDTO>().ReverseMap();
             CreateMap<Plan, PlanCreateDTO>().ReverseMap();
             CreateMap<Plan, PlanUpdateDTO>().ReverseMap();
+
+            //Subscriptions
+            CreateMap<Subscription, SubscriptionDTO>().ReverseMap();
+            CreateMap<Subscription, SubscriptionCreateDTO>().ReverseMap();
+            CreateMap<Subscription, SubscriptionUpdateDTO>().ReverseMap()
+                .ForMember(dest=>dest.Id,opt=>opt.Ignore()).ReverseMap();
         }
 
     }
