@@ -96,14 +96,11 @@ builder.Services.AddAuthentication(x =>
         ValidateIssuerSigningKey = true,
         IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(key)),
         ValidateIssuer = true,
-        ValidIssuer = "https://magicvilla-api.com",
-        ValidAudience = "dotnetmastery.com",
-
+        ValidIssuer = "https://movizo.in",
+        ValidAudience = "movizo.in",
         ValidateAudience = true,
         ClockSkew = TimeSpan.Zero,
     };
-
-
 }); 
 
 
