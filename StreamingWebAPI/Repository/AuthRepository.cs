@@ -185,16 +185,16 @@ namespace StreamingWebAPI.Repository
                 Subject = new ClaimsIdentity(new Claim[]
                 {
                     new Claim(ClaimTypes.Name,user.UserName.ToString()),
+                    new Claim(ClaimTypes.Email,user.Email.ToString()),
                     new Claim(ClaimTypes.Role,roles.FirstOrDefault()),
                     new Claim(JwtRegisteredClaimNames.Jti,jwtTokenId),
                     new Claim(JwtRegisteredClaimNames.Sub,user.Id),
-                    new Claim(JwtRegisteredClaimNames.Aud,"dotnetmastery.com")
-
+                    new Claim(JwtRegisteredClaimNames.Aud,"movizo.in")
                 }),
 
-                Expires = DateTime.UtcNow.AddMinutes(1),
-                Issuer = "https://stremingapp.com",
-                Audience = "https://stremingapp.com",
+                Expires = DateTime.UtcNow.AddMinutes(10),
+                Issuer = "https://movizo.in",
+                Audience = "https://movizo.in",
                 SigningCredentials = new(new SymmetricSecurityKey(key), SecurityAlgorithms.HmacSha256Signature)
             };
 
