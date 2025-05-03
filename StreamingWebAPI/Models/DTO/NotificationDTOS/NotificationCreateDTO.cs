@@ -1,4 +1,4 @@
-﻿using StreamingWebAPI.Helpers;
+﻿using StreamingWebAPI.Constants;
 
 namespace StreamingWebAPI.Models.DTO.NotificationDTOS
 {

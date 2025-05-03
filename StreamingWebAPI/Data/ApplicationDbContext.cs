@@ -1,6 +1,6 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
-using StreamingWebAPI.Helpers;
+using StreamingWebAPI.Constants;
 using StreamingWebAPI.Models;
 
 namespace StreamingWebAPI.Data
@@ -19,14 +19,17 @@ namespace StreamingWebAPI.Data
         public DbSet<Subscription> Subscriptions { get; set; }
         public DbSet<Payment> Payments { get; set; }
         public DbSet<PaymentMethod> PaymentMethods { get; set; }
-
-        //Notifications
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<Verification> Verifications { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
            
+            //modelBuilder.Entity<Verification>(entity =>
+            //{
+            //    entity.Property(e => e.userId)
+            //})
 
             modelBuilder.Entity<Plan>(entity =>
             {
@@ -58,7 +61,5 @@ namespace StreamingWebAPI.Data
                 .HasForeignKey(p => p.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
         }
-
-
     }
 }
