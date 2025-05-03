@@ -1,4 +1,4 @@
-﻿namespace StreamingWebAPI.Helpers
+﻿namespace StreamingWebAPI.Constants
 {
     public enum Roles
     {

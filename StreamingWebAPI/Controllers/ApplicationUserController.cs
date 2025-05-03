@@ -1,7 +1,7 @@
 ﻿using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using StreamingWebAPI.Helpers;
+using StreamingWebAPI.Constants;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.ApplicationUserDTOS;
 using StreamingWebAPI.Models.DTO.ContentDTOS;

@@ -1,3 +1,4 @@
+using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -37,7 +38,10 @@ builder.Services.AddScoped<IApplicationUserRepository, ApplicationUserRepository
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IPlanRepository, PlanRepository>();
 builder.Services.AddScoped<IContentRepository, ContentRepository>();
+builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
+builder.Services.AddScoped<ISmtpClient, SmtpClient>();
 builder.Services.AddScoped<IVideoService, VideoService>();
+builder.Services.AddScoped<IOtpHasher, OtpHasher>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
 builder.Services.AddAutoMapper(typeof(MappingConfig));
 
@@ -60,8 +64,12 @@ if (builder.Environment.IsDevelopment())
         options.AddPolicy("MyCorsPolicy", policy =>
         {
             policy.WithOrigins("http://website.com")
-            .WithHeaders("Authorization")
-            .WithMethods("GET", "POST");
+            .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+            //restricting headers and methods
+            //.WithHeaders("Authorization")
+            //.WithMethods("GET", "POST");
         });
     });
 }
@@ -80,7 +88,6 @@ builder.Services.AddVersionedApiExplorer(options =>
     options.SubstituteApiVersionInUrl = true;
 });
 
-//builder.Services.AddSingleton<JwtToken>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 var key = builder.Configuration.GetValue<string>("ApiSettings:Secret");
 builder.Services.AddAuthentication(x =>
