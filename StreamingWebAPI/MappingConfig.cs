@@ -39,6 +39,5 @@ namespace StreamingWebAPI
             CreateMap<Verification, VerificationDTO>().ReverseMap();
             CreateMap<Verification, VerificationCreateDTO>().ReverseMap();
         }
-
     }
 }

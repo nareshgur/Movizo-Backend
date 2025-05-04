@@ -45,14 +45,13 @@ builder.Services.AddScoped<IOtpHasher, OtpHasher>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
 builder.Services.AddAutoMapper(typeof(MappingConfig));
 
-builder.Services.AddSwaggerGen();
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddCors(options =>
     {
         options.AddPolicy("AllowAllOrigins", policy =>
         {
-            policy.AllowAnyOrigin()
+            policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
             .AllowAnyHeader()
             .AllowAnyMethod();
         });
@@ -63,7 +62,7 @@ if (builder.Environment.IsDevelopment())
     {
         options.AddPolicy("MyCorsPolicy", policy =>
         {
-            policy.WithOrigins("http://website.com")
+            policy.WithOrigins("http://localhost:5173")
             .AllowAnyHeader()
               .AllowAnyMethod()
               .AllowCredentials();
@@ -112,8 +111,6 @@ builder.Services.AddAuthentication(x =>
 
 
 var app = builder.Build();
-
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseCors("AllowAllOrigins");

@@ -65,7 +65,7 @@ namespace StreamingWebAPI.Controllers
                 Verification createdVerification = await _verificationRepository.GenerateOtp(id);
                 //sent otp via email
                 _logger.LogInformation("sending otp to the user via mail");
-                await _verificationRepository.SendOtpViaMail(user.Email, user.FirstName, createdVerification.otp);
+                //await _verificationRepository.SendOtpViaMail(user.Email, user.FirstName, createdVerification.otp);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
                 //below line should be remove in proudction
                 _apiResponse.Result = _mapper.Map<VerificationDTO>(createdVerification);
@@ -149,7 +149,9 @@ namespace StreamingWebAPI.Controllers
                 ApplicationUser userUpdatedDetails = await _userRepository.UpdateUser(user);
                 _logger.LogInformation("sending updated application user details to user");
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<ApplicationUserDTO>(userUpdatedDetails);
+                _apiResponse.Result = new {
+                    UserId=userUpdatedDetails.Id
+                };
                 return Ok(_apiResponse);
             }
             catch (Exception ex)
