@@ -140,7 +140,7 @@ namespace StreamingWebAPI.Controllers
 
 
         [HttpPost("CreateSubscription")]
-        public async Task<ActionResult<ApiResponse>> CreatePlan([FromBody] SubscriptionCreateDTO createDto)
+        public async Task<ActionResult<ApiResponse>> CreateSubscription([FromBody] SubscriptionCreateDTO createDto)
         {
             try
             {
@@ -152,13 +152,13 @@ namespace StreamingWebAPI.Controllers
                 }
 
                 var subscription = _mapper.Map<Subscription>(createDto);
-                var createdPlan = await _subscriptionRepository.CreateAsync(subscription);
+                var createdSubscription = await _subscriptionRepository.CreateAsync(subscription);
 
                 _apiResponse.StatusCode = HttpStatusCode.Created;
-                _apiResponse.Result = _mapper.Map<SubscriptionDTO>(createdPlan);
-                _logger.LogInformation("Plan created successfully.");
+                _apiResponse.Result = _mapper.Map<SubscriptionDTO>(createdSubscription);
+                _logger.LogInformation("Subscription created successfully.");
 
-                return CreatedAtAction(nameof(GetSubscriptionById), new { id = createdPlan.Id }, _apiResponse);
+                return CreatedAtAction(nameof(GetSubscriptionById), new { id =createdSubscription.Id }, _apiResponse);
             }
             catch (Exception ex)
             {
@@ -185,7 +185,7 @@ namespace StreamingWebAPI.Controllers
                     _apiResponse.StatusCode = System.Net.HttpStatusCode.BadRequest;
                     return BadRequest(_apiResponse);
                 }
-                var subscriptions = await _subscriptionRepository.GetAllAsync(u => u.UserId == UserId);
+                var subscriptions = await _subscriptionRepository.GetAsync(u => u.UserId == UserId);
                 if (subscriptions == null)
                 {
                     string message = $"content with id: {UserId} id not found";
@@ -195,10 +195,7 @@ namespace StreamingWebAPI.Controllers
                     _logger.LogError(message);
                     return NotFound(_apiResponse);
                 }
-                foreach (var subscription in subscriptions)
-                {
-                    await _subscriptionRepository.DeleteAsync(subscription);
-                }
+                    await _subscriptionRepository.DeleteAsync(subscriptions);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
                 //_apiResponse.Result = _mapper.Map<SubscriptionDTO>(result);
                 _logger.LogInformation($"Subscriptions succesfully Deleted for User with id:{UserId}");
