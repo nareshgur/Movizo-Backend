@@ -1,4 +1,6 @@
-﻿namespace StreamingWebAPI.Constants
+﻿using Org.BouncyCastle.Crypto.Macs;
+
+namespace StreamingWebAPI.Constants
 {
     public class AppConstants
     {
@@ -7,5 +9,7 @@
         public const string AppName = "Movizo";
         public const string Email = "contactmovizo.gmail.com";
         public const string AppLogo = "testmail.com";
+        public const string ContactEmail = "streamingapp252@gmail.com";
+        public const string ContactEmailPassword = "rken pirb pyqa uixm";
     }
 }

@@ -42,6 +42,7 @@ builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
 builder.Services.AddScoped<ISmtpClient, SmtpClient>();
 builder.Services.AddScoped<IVideoService, VideoService>();
 builder.Services.AddScoped<IOtpHasher, OtpHasher>();
+builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
 builder.Services.AddAutoMapper(typeof(MappingConfig));
 

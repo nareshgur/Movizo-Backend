@@ -82,7 +82,7 @@ namespace StreamingWebAPI.Repository
             };
             _message.Body = bodyBuilder.ToMessageBody();
             await _smtpClient.ConnectAsync("smtp.gmail.com", 465,true);
-            await _smtpClient.AuthenticateAsync("test@mail.com", "this is message");
+            await _smtpClient.AuthenticateAsync(AppConstants.ContactEmail, AppConstants.ContactEmailPassword);
             await _smtpClient.SendAsync(_message);
             await _smtpClient.DisconnectAsync(true);
         }
