@@ -1,3 +1,4 @@
+using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -37,18 +38,21 @@ builder.Services.AddScoped<IApplicationUserRepository, ApplicationUserRepository
 builder.Services.AddScoped<INotificationRepository, NotificationRepository>();
 builder.Services.AddScoped<IPlanRepository, PlanRepository>();
 builder.Services.AddScoped<IContentRepository, ContentRepository>();
+builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
+builder.Services.AddScoped<ISmtpClient, SmtpClient>();
 builder.Services.AddScoped<IVideoService, VideoService>();
+builder.Services.AddScoped<IOtpHasher, OtpHasher>();
+builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
 builder.Services.AddAutoMapper(typeof(MappingConfig));
 
-builder.Services.AddSwaggerGen();
 if (builder.Environment.IsDevelopment())
 {
     builder.Services.AddCors(options =>
     {
         options.AddPolicy("AllowAllOrigins", policy =>
         {
-            policy.AllowAnyOrigin()
+            policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
             .AllowAnyHeader()
             .AllowAnyMethod();
         });
@@ -59,9 +63,13 @@ if (builder.Environment.IsDevelopment())
     {
         options.AddPolicy("MyCorsPolicy", policy =>
         {
-            policy.WithOrigins("http://website.com")
-            .WithHeaders("Authorization")
-            .WithMethods("GET", "POST");
+            policy.WithOrigins("http://localhost:5173")
+            .AllowAnyHeader()
+              .AllowAnyMethod()
+              .AllowCredentials();
+            //restricting headers and methods
+            //.WithHeaders("Authorization")
+            //.WithMethods("GET", "POST");
         });
     });
 }
@@ -80,7 +88,6 @@ builder.Services.AddVersionedApiExplorer(options =>
     options.SubstituteApiVersionInUrl = true;
 });
 
-//builder.Services.AddSingleton<JwtToken>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 var key = builder.Configuration.GetValue<string>("ApiSettings:Secret");
 builder.Services.AddAuthentication(x =>
@@ -105,8 +112,6 @@ builder.Services.AddAuthentication(x =>
 
 
 var app = builder.Build();
-
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseCors("AllowAllOrigins");
