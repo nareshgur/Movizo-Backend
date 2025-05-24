@@ -1,11 +1,12 @@
 ﻿using AutoMapper;
-using StreamingWebAPI.Helpers;
+using StreamingWebAPI.Constants;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.ApplicationUserDTOS;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
 using StreamingWebAPI.Models.DTO.NotificationDTOS;
 using StreamingWebAPI.Models.DTO.PlanDTOS;
+using StreamingWebAPI.Models.DTO.VerificationDTOS;
 
 namespace StreamingWebAPI
 {
@@ -29,10 +30,14 @@ namespace StreamingWebAPI
 
             CreateMap<ApplicationUser, AuthDTO>().ReverseMap();
 
+            //plan
             CreateMap<Plan, PlanDTO>().ReverseMap();
             CreateMap<Plan, PlanCreateDTO>().ReverseMap();
             CreateMap<Plan, PlanUpdateDTO>().ReverseMap();
-        }
 
+            //verification
+            CreateMap<Verification, VerificationDTO>().ReverseMap();
+            CreateMap<Verification, VerificationCreateDTO>().ReverseMap();
+        }
     }
 }

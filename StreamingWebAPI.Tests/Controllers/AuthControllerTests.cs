@@ -12,6 +12,7 @@ using StreamingWebAPI.Models.DTO.AuthDTOS;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Repository.IRepository;
 using AutoMapper;
+using Microsoft.AspNetCore.Identity;
 
 namespace StreamingWebAPI.Tests.Controllers
 {

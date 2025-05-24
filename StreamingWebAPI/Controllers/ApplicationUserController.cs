@@ -1,9 +1,12 @@
 ﻿using AutoMapper;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
-using StreamingWebAPI.Helpers;
+using Microsoft.EntityFrameworkCore;
+using StreamingWebAPI.Constants;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.ApplicationUserDTOS;
+using StreamingWebAPI.Models.DTO.AuthDTOS;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
 using StreamingWebAPI.Models.DTO.PlanDTOS;
 using StreamingWebAPI.Repository;
@@ -20,12 +23,14 @@ namespace StreamingWebAPI.Controllers
         protected ApiResponse _apiResponse;
         private readonly ILogger _logger;
         private readonly IMapper _mapper;
-        public ApplicationUserController(IApplicationUserRepository applicationUserRepository, ILogger logger, IMapper mapper)
+        private readonly IPasswordHasher<ApplicationUser> _passwordHasher;
+        public ApplicationUserController(IApplicationUserRepository applicationUserRepository, ILogger logger, IMapper mapper, IPasswordHasher<ApplicationUser> passwordHasher)
         {
             _applicationUserRepository = applicationUserRepository;
             _apiResponse = new();
             _logger = logger;
             _mapper = mapper;
+            _passwordHasher = passwordHasher;
         }
 
         [HttpGet("all")]
@@ -139,6 +144,62 @@ namespace StreamingWebAPI.Controllers
                 _logger.LogError(ex.Message);
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 _apiResponse.ErrorMessages.Add(ex.Message);
+                return BadRequest(_apiResponse);
+            }
+        }
+
+        //forget password update password
+        [HttpPut("update-password")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        public async Task<ActionResult<ApiResponse>> UpdatePassword([FromBody] PasswordDTO passwordDTO)
+        {
+            try
+            {
+                _logger.LogInformation($"Getting User Details with id");
+                if (passwordDTO.Id == null)
+                {
+                    string message = "user id should not be empty or zero";
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return BadRequest(_apiResponse);
+                }
+                ApplicationUser user = await _applicationUserRepository.GetAsync(c => c.Id == passwordDTO.Id, tracked: false);
+                if (user == null)
+                {
+                    string message = $"user with user id: {passwordDTO.Id} not found";
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return NotFound(_apiResponse);
+                }
+                var isSamePassword = _passwordHasher.VerifyHashedPassword(user, user.PasswordHash, passwordDTO.Password) == PasswordVerificationResult.Success;
+                if (isSamePassword)
+                {
+                    string message = "New password should not be the same as the old password";
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
+                    _logger.LogError(message);
+                    return BadRequest(_apiResponse);
+                }
+                var result = await _applicationUserRepository.UpdatePassword(user,passwordDTO.Password);
+                _apiResponse.Result = _mapper.Map<ApplicationUserDTO>(result);
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.IsSuccess = true;
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex.Message);
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                _apiResponse.IsSuccess = false;
                 return BadRequest(_apiResponse);
             }
         }

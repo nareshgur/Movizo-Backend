@@ -7,12 +7,14 @@ using System.Net;
 using StreamingWebAPI.Repository;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
 using Microsoft.AspNetCore.Http.HttpResults;
-using StreamingWebAPI.Helpers;
 using StreamingWebAPI.Models.DTO.ApplicationUserDTOS;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Azure.Core;
+using StreamingWebAPI.Constants;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace StreamingWebAPI.Controllers
 {

@@ -5,7 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using StreamingWebAPI.Data;
-using StreamingWebAPI.Helpers;
+using StreamingWebAPI.Constants;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
 using StreamingWebAPI.Repository.IRepository;

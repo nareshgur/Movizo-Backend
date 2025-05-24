@@ -1,4 +1,4 @@
-﻿using StreamingWebAPI.Helpers;
+﻿using StreamingWebAPI.Constants;
 using System.ComponentModel.DataAnnotations;
 
 namespace StreamingWebAPI.Models.DTO.PlanDTOS

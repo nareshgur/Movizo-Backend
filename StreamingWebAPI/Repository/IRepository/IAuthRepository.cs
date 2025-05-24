@@ -1,4 +1,4 @@
-﻿using StreamingWebAPI.Helpers;
+﻿using StreamingWebAPI.Constants;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
 
