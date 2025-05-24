@@ -27,72 +27,92 @@ namespace StreamingWebAPI.Controllers
             _mapper = mapper;
         }
 
-        [HttpGet("sendOtp/{id:guid}")]
+        [HttpPost("sendOtp")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<ApiResponse>> SendOtp(string id)
+        public async Task<ActionResult<ApiResponse>> SendOtp([FromBody] SendOtpRequest otpRequest)
         {
             try
             {
-                _logger.LogInformation("Checking user exists in db");
-                ApplicationUser user = await _userRepository.GetAsync(u => u.Id == id,tracked:false);
-                if (user == null) {
-                    string message = "User Not Found";
-                    _logger.LogInformation(message);
+                _logger.LogInformation("SendOtp endpoint called");
+                if (otpRequest.Id == null && string.IsNullOrWhiteSpace(otpRequest.Email))
+                {
+                    string message = "No Id or Email provided to send OTP.";
+                    _logger.LogWarning(message);
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.IsSuccess = false;
+                    _apiResponse.ErrorMessages.Clear();
                     _apiResponse.ErrorMessages.Add(message);
                     return BadRequest(_apiResponse);
                 }
-                _logger.LogInformation("Checking Otp already exists in db");
-                Verification verification = await _verificationRepository.GetAsync(u => u.userId == id);
-                if (verification != null) {
-                    if (verification.ExpiresAt >= DateTime.Now)
-                    {
-                        string message = "An OTP has already been sent. Please wait a moment before requesting a new one";
-                        _logger.LogInformation(message);
-                        _apiResponse.StatusCode = HttpStatusCode.BadRequest;
-                        _apiResponse.ErrorMessages.Add(message);
-                        return BadRequest(_apiResponse);
-                    }
-                    else
-                    {
-                        await _verificationRepository.DeleteAsync(verification);
-                    }
+                _logger.LogInformation("Fetching user from the database...");
+                var user = otpRequest.Id != null
+                    ? await _userRepository.GetAsync(u => u.Id == otpRequest.Id, tracked: false)
+                    : await _userRepository.GetAsync(u => u.Email == otpRequest.Email, tracked: false);
+
+                if (user == null)
+                {
+                    string message = "User not found.";
+                    _logger.LogWarning(message);
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.IsSuccess = false;
+                    _apiResponse.ErrorMessages.Clear();
+                    _apiResponse.ErrorMessages.Add(message);
+                    return BadRequest(_apiResponse);
                 }
-                _logger.LogInformation("Generating a new OTP");
-                Verification createdVerification = await _verificationRepository.GenerateOtp(id);
-                //sent otp via email
-                _logger.LogInformation("sending otp to the user via mail");
-                //await _verificationRepository.SendOtpViaMail(user.Email, user.FirstName, createdVerification.otp);
+
+                _logger.LogInformation("Checking for existing OTP...");
+                var existingOtp = await _verificationRepository.GetAsync(v => v.userId == user.Id);
+
+                if (existingOtp != null && existingOtp.ExpiresAt >= DateTime.Now)
+                {
+                    string message = "An OTP has already been sent. Please wait before requesting a new one.";
+                    _logger.LogWarning(message);
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.IsSuccess = false;
+                    _apiResponse.ErrorMessages.Clear();
+                    _apiResponse.ErrorMessages.Add(message);
+                    return BadRequest(_apiResponse);
+                }
+
+                if (existingOtp != null)
+                {
+                    _logger.LogInformation("Deleting expired OTP...");
+                    await _verificationRepository.DeleteAsync(existingOtp);
+                }
+
+                _logger.LogInformation("Generating new OTP and sending via email...");
+                var newOtp = await _verificationRepository.GenerateOtp(user.Id);
+                await _verificationRepository.SendOtpViaMail(user.Email, user.FirstName, newOtp.otp);
+
+                _logger.LogInformation("OTP sent successfully to {Email}", user.Email);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                //below line should be remove in proudction
-                _apiResponse.Result = _mapper.Map<VerificationDTO>(createdVerification);
-                _logger.LogInformation("New Otp sent successfully");
+                _apiResponse.IsSuccess = true;
                 return Ok(_apiResponse);
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex.Message);
-                _apiResponse.IsSuccess = false;
+                _logger.LogError(ex, "Exception occurred while sending OTP.");
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
-                _apiResponse.ErrorMessages.Add(ex.Message);
                 _apiResponse.IsSuccess = false;
-                return BadRequest(_apiResponse);
+                _apiResponse.ErrorMessages.Clear();
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return StatusCode(StatusCodes.Status500InternalServerError, _apiResponse);
             }
         }
 
-        [HttpPost("verifyOtp/{id:guid}")]
+        [HttpPost("verifyOtp")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<ActionResult<ApiResponse>> VerifyOtp(string id, [FromBody] VerificationCreateDTO verificationCreateDTO)
+        public async Task<ActionResult<ApiResponse>> VerifyOtp([FromBody] VerificationCreateDTO verificationCreateDTO)
         {
             try
             {
-                if (id == null || id != verificationCreateDTO.userId)
+                if (verificationCreateDTO.userId == null)
                 {
                     string message = "Invalid data to verify the otp";
                     _logger.LogError(message);
@@ -101,7 +121,7 @@ namespace StreamingWebAPI.Controllers
                     return BadRequest(_apiResponse);
                 }
                 _logger.LogInformation("Checking user exists in db");
-                ApplicationUser user = await _userRepository.GetAsync(u => u.Id == id, tracked: false);
+                ApplicationUser user = await _userRepository.GetAsync(u => u.Id == verificationCreateDTO.userId, tracked: false);
                 if (user == null)
                 {
                     string message = "User Not Found";
@@ -111,7 +131,7 @@ namespace StreamingWebAPI.Controllers
                     return BadRequest(_apiResponse);
                 }
                 _logger.LogInformation("Retrieving otp details");
-                Verification verification = await _verificationRepository.GetAsync(u => u.userId == id);
+                Verification verification = await _verificationRepository.GetAsync(u => u.userId == user.Id);
                 if(verification == null)
                 {
                     string message = "Otp details not found";

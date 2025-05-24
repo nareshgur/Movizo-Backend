@@ -13,6 +13,8 @@ using Microsoft.AspNetCore.Authorization;
 using System.Security.Claims;
 using Azure.Core;
 using StreamingWebAPI.Constants;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 
 namespace StreamingWebAPI.Controllers
 {
