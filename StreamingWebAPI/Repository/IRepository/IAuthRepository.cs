@@ -9,7 +9,7 @@ namespace StreamingWebAPI.Repository.IRepository
     {
         bool IsUniqueUser(string username);
 
-        Task<TokenDTO> Login(LoginRequestDTO loginRequestDTO);
+        Task<ApiResponse> Login(LoginRequestDTO loginRequestDTO);
 
         Task<ApiResponse> Register(RegistrationRequestDTO registrationRequestDTO);
 
