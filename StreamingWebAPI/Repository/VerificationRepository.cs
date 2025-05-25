@@ -1,13 +1,10 @@
-﻿using AutoMapper;
-using MailKit.Net.Smtp;
-using Microsoft.EntityFrameworkCore;
+﻿using MailKit.Net.Smtp;
 using MimeKit;
 using StreamingWebAPI.Constants;
 using StreamingWebAPI.Data;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.VerificationDTOS;
 using StreamingWebAPI.Repository.IRepository;
-using static System.Net.WebRequestMethods;
 
 
 namespace StreamingWebAPI.Repository

@@ -2,10 +2,8 @@
 using Azure;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
 using Microsoft.IdentityModel.Tokens;
 using StreamingWebAPI.Data;
-using StreamingWebAPI.Constants;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
 using StreamingWebAPI.Repository.IRepository;
@@ -64,7 +62,7 @@ namespace StreamingWebAPI.Repository
             return Regex.IsMatch(email, pattern);
         }
 
-        public async Task<TokenDTO> Login(LoginRequestDTO loginRequestDTO)
+        public async Task<ApiResponse> Login(LoginRequestDTO loginRequestDTO)
         {
             bool checkIsEmail = IsValidEmail(loginRequestDTO.UserName);
 
@@ -81,24 +79,44 @@ namespace StreamingWebAPI.Repository
                     .FirstOrDefault(u => u.UserName.ToLower() == loginRequestDTO.UserName.ToLower());
             }
 
-            if (user == null || !await _userManager.CheckPasswordAsync(user, loginRequestDTO.Password))
+            if (!await _userManager.CheckPasswordAsync(user, loginRequestDTO.Password))
             {
-                return new TokenDTO
+                _response.StatusCode = HttpStatusCode.BadRequest;
+                _response.Result = new TokenDTO
                 {
                     AccessToken = "",
                     RefreshToken = ""
                 };
+                _response.IsSuccess = false;
+                _response.ErrorMessages.Add("check your username and password");
+                return _response;
+            }
+
+            if (!user.IsVerified)
+            {
+                _response.StatusCode = HttpStatusCode.OK;
+                _response.Result = new
+                {
+                    AccessToken = "",
+                    RefreshToken = "",
+                    Id=user.Id
+                };
+                _response.IsSuccess = true;
+                return _response;
             }
 
             var jwtTokenId = $"JTI{Guid.NewGuid()}";
             var accessToken = await GetAccessToken(user, jwtTokenId);
             var refreshToken = await CreateNewRefreshToken(user.Id, jwtTokenId);
 
-            return new TokenDTO
+            _response.StatusCode = HttpStatusCode.OK;
+            _response.Result = new TokenDTO
             {
                 AccessToken = accessToken,
                 RefreshToken = refreshToken
             };
+            _response.IsSuccess = true;
+            return _response;
         }
 
         public async Task<ApiResponse> Register(RegistrationRequestDTO registrationRequestDTO)

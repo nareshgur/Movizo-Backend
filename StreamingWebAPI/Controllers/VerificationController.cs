@@ -1,8 +1,6 @@
 ﻿using AutoMapper;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using StreamingWebAPI.Models;
-using StreamingWebAPI.Models.DTO.ApplicationUserDTOS;
 using StreamingWebAPI.Models.DTO.VerificationDTOS;
 using StreamingWebAPI.Repository.IRepository;
 using System.Net;
