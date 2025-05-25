@@ -1,20 +1,13 @@
 ﻿using AutoMapper;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Repository.IRepository;
 using System.Net;
-using StreamingWebAPI.Repository;
 using StreamingWebAPI.Models.DTO.AuthDTOS;
-using Microsoft.AspNetCore.Http.HttpResults;
 using StreamingWebAPI.Models.DTO.ApplicationUserDTOS;
 using System.IdentityModel.Tokens.Jwt;
 using Microsoft.AspNetCore.Authorization;
-using System.Security.Claims;
-using Azure.Core;
 using StreamingWebAPI.Constants;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.EntityFrameworkCore;
 
 namespace StreamingWebAPI.Controllers
 {
@@ -92,20 +85,25 @@ namespace StreamingWebAPI.Controllers
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         public async Task<IActionResult> Login([FromBody] LoginRequestDTO model)
         {
-            var tokenDto = await _authRepository.Login(model);
-
-            if (tokenDto == null || string.IsNullOrEmpty(tokenDto.AccessToken))
+            if(model.UserName == null || model.Password == null)
             {
-                string message = "Username or password is incorrect";
+                string message = "Fields should not be empty";
+                _logger.LogError(message);
                 _apiResponse.StatusCode = HttpStatusCode.BadRequest;
                 _apiResponse.IsSuccess = false;
                 _apiResponse.ErrorMessages.Add(message);
                 return BadRequest(_apiResponse);
             }
-
-            _apiResponse.StatusCode = HttpStatusCode.OK;
-            _apiResponse.Result = tokenDto;
-            return Ok(_apiResponse);
+            //var tokenDto = await _authRepository.Login(model);
+            ApiResponse response = await _authRepository.Login(model);
+            if (response.IsSuccess)
+            {
+                return Ok(response);
+            }
+            else
+            {
+                return BadRequest(response);
+            }
         }
 
         [Authorize]
