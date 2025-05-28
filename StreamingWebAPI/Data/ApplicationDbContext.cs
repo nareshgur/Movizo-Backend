@@ -21,6 +21,7 @@ namespace StreamingWebAPI.Data
         public DbSet<PaymentMethod> PaymentMethods { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<Verification> Verifications { get; set; }
+        public DbSet<SupportService> SupportServices { get; set; }
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
