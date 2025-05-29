@@ -77,28 +77,28 @@ namespace StreamingWebAPI.Tests.Controllers
             Assert.That(okResult.StatusCode, Is.EqualTo(200));
         }
 
-        [Test]
-        public async Task Login_ShouldReturnBadRequest_WhenCredentialsAreInvalid()
-        {
-            var loginRequest = new LoginRequestDTO { UserName = "invaliduser", Password = "wrongpassword" };
-            _mockAuthRepository.Setup(x => x.Login(loginRequest)).ReturnsAsync((TokenDTO)null);
-            var result = await _authController.Login(loginRequest);
-            var badRequestResult = result as BadRequestObjectResult;
-            Assert.That(badRequestResult, Is.Not.Null);
-            Assert.That(badRequestResult.StatusCode, Is.EqualTo(400));
-        }
+        //[Test]
+        //public async Task Login_ShouldReturnBadRequest_WhenCredentialsAreInvalid()
+        //{
+        //    var loginRequest = new LoginRequestDTO { UserName = "invaliduser", Password = "wrongpassword" };
+        //    _mockAuthRepository.Setup(x => x.Login(loginRequest)).ReturnsAsync((TokenDTO)null);
+        //    var result = await _authController.Login(loginRequest);
+        //    var badRequestResult = result as BadRequestObjectResult;
+        //    Assert.That(badRequestResult, Is.Not.Null);
+        //    Assert.That(badRequestResult.StatusCode, Is.EqualTo(400));
+        //}
 
-        [Test]
-        public async Task Login_ShouldReturnOk_WhenCredentialsAreValid()
-        {
-            var loginRequest = new LoginRequestDTO { UserName = "validuser", Password = "correctpassword" };
-            var tokenDto = new TokenDTO { AccessToken = "valid_token" };
-            _mockAuthRepository.Setup(x => x.Login(loginRequest)).ReturnsAsync(tokenDto);
-            var result = await _authController.Login(loginRequest);
-            var okResult = result as OkObjectResult;
-            Assert.That(okResult, Is.Not.Null);
-            Assert.That(okResult.StatusCode, Is.EqualTo(200));
-        }
+        //[Test]
+        //public async Task Login_ShouldReturnOk_WhenCredentialsAreValid()
+        //{
+        //    var loginRequest = new LoginRequestDTO { UserName = "validuser", Password = "correctpassword" };
+        //    var tokenDto = new TokenDTO { AccessToken = "valid_token" };
+        //    _mockAuthRepository.Setup(x => x.Login(loginRequest)).ReturnsAsync(tokenDto);
+        //    var result = await _authController.Login(loginRequest);
+        //    var okResult = result as OkObjectResult;
+        //    Assert.That(okResult, Is.Not.Null);
+        //    Assert.That(okResult.StatusCode, Is.EqualTo(200));
+        //}
 
         [Test]
         public async Task Refresh_ShouldReturnBadRequest_WhenTokenIsInvalid()

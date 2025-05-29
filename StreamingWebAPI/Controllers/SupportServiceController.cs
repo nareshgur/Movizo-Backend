@@ -24,23 +24,24 @@ namespace StreamingWebAPI.Controllers
         private readonly IVerificationRepository _verificationRepository;
 
 
-        public SupportServiceController(ILogger logger, IMapper mapper, IVerificationRepository verificationRepository, IApplicationUserRepository userRepository)
+        public SupportServiceController(ILogger logger, IMapper mapper, IVerificationRepository verificationRepository, IApplicationUserRepository userRepository, ApplicationDbContext context)
         {
             _apiResponse = new ApiResponse();
             _logger = logger;
             _mapper = mapper;
             _verificationRepository = verificationRepository;
             _userRepository = userRepository;
+            _context = context;
         }
 
-        [HttpPost]
+        [HttpPost("sendEmail")]
         public async Task<ActionResult<ApiResponse>> SendEmail([FromBody] SupportServiceCreateDTO supportServiceCreateDTO)
         {
             try
             {
                 if (supportServiceCreateDTO == null || !ModelState.IsValid)
                 {
-                    _apiResponse.StatusCode = System.Net.HttpStatusCode.BadRequest;
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
                     _apiResponse.IsSuccess = false;
                     _apiResponse.ErrorMessages.Add("Object cannot be null");
 
@@ -51,7 +52,7 @@ namespace StreamingWebAPI.Controllers
                 if (existingUser == null)
                 {
                     _apiResponse.IsSuccess = false;
-                    _apiResponse.StatusCode = System.Net.HttpStatusCode.NotFound;
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
                     _apiResponse.ErrorMessages.Add("User not found with the email");
 
                     return NotFound(_apiResponse);
@@ -61,11 +62,24 @@ namespace StreamingWebAPI.Controllers
 
                 var result = await _context.SupportServices.AddAsync(supportModel);
 
-                SupportServiceDTO model = _mapper.Map<SupportServiceDTO>(result);
+                await _context.SaveChangesAsync();
+
+                SupportServiceDTO model = _mapper.Map<SupportServiceDTO>(result.Entity);
 
                 Console.WriteLine(model);
 
                 // send email using smtp without any otp validation
+                var message = "Your query is submitted successfully, Our team will reach out to you shortly...";
+                await _verificationRepository.SendEmailFromSupportService(existingUser.Email, existingUser.FirstName, "Support Team", message);
+
+                _logger.LogInformation($"Email sent successfully from support team {existingUser.Email}");
+
+                _apiResponse.IsSuccess = true;
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.Result = model;
+
+                return Ok(_apiResponse);
+
 
 
             }
@@ -76,15 +90,9 @@ namespace StreamingWebAPI.Controllers
                 _apiResponse.IsSuccess = false;
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 _apiResponse.ErrorMessages.Add(ex.Message);
-                return BadRequest(_apiResponse);
+                return StatusCode(StatusCodes.Status500InternalServerError, _apiResponse);
             }
            
-
-
-
-
-
-
 
         }
 
