@@ -12,8 +12,8 @@ using StreamingWebAPI.Data;
 namespace StreamingWebAPI.Migrations
 {
     [DbContext(typeof(ApplicationDbContext))]
-    [Migration("20250503100353_EmptyMigration")]
-    partial class EmptyMigration
+    [Migration("20250529032014_updated Db")]
+    partial class updatedDb
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -490,6 +490,46 @@ namespace StreamingWebAPI.Migrations
                     b.ToTable("Subscriptions");
                 });
 
+            modelBuilder.Entity("StreamingWebAPI.Models.SupportService", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("PhoneNumber")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("SupportServices");
+                });
+
             modelBuilder.Entity("StreamingWebAPI.Models.Verification", b =>
                 {
                     b.Property<int>("Id")
@@ -497,10 +537,6 @@ namespace StreamingWebAPI.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
-
-                    b.Property<string>("ApplicationUserId")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(450)");
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
@@ -512,13 +548,15 @@ namespace StreamingWebAPI.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<string>("salt")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("userId")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
-
-                    b.HasIndex("ApplicationUserId");
 
                     b.ToTable("Verifications");
                 });
@@ -677,15 +715,15 @@ namespace StreamingWebAPI.Migrations
                     b.Navigation("User");
                 });
 
-            modelBuilder.Entity("StreamingWebAPI.Models.Verification", b =>
+            modelBuilder.Entity("StreamingWebAPI.Models.SupportService", b =>
                 {
-                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "ApplicationUser")
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
                         .WithMany()
-                        .HasForeignKey("ApplicationUserId")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("ApplicationUser");
+                    b.Navigation("User");
                 });
 
             modelBuilder.Entity("StreamingWebAPI.Models.WatchHistory", b =>
