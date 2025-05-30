@@ -10,8 +10,9 @@ namespace StreamingWebAPI.Models
         public string FirstName { get; set; }
         public string LastName { get; set; }
         public DateTime? JoinedDate { get; set; } = DateTime.Now;
-        public bool IsVerified { get; set; } = false;
 
+        public bool IsVerified { get; set; } = false;
+  
         [JsonIgnore]
         public IEnumerable<Notification> Notifications { get; set; }
         public Subscription Subscription { get; set; }

@@ -18,7 +18,7 @@ namespace StreamingWebAPI.Models.DTO.NotificationDTOS
         public int? ContentId { get; set; }
 
         public ContentDTO? Content { get; set; }
-        //public ApplicationUser? User { get; set; }
+
 
         public NotificationType Type { get; set; } // Enum as string
 
