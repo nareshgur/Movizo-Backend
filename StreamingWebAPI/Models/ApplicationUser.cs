@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json.Serialization;
 
 namespace StreamingWebAPI.Models
 {
@@ -10,6 +11,8 @@ namespace StreamingWebAPI.Models
         public string LastName { get; set; }
         public DateTime? JoinedDate { get; set; } = DateTime.Now;
         public bool IsVerified { get; set; } = false;
+
+        [JsonIgnore]
         public IEnumerable<Notification> Notifications { get; set; }
         public Subscription Subscription { get; set; }
         public IEnumerable<WatchHistory> WatchHistory { get; set; }

@@ -10,6 +10,8 @@ namespace StreamingWebAPI.Models.DTO.NotificationDTOS
 
         public string Message { get; set; }
 
+        public string Email { get; set; }
+
         public int? ContentId { get; set; }
 
         public NotificationType Type { get; set; }
