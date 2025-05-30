@@ -1,5 +1,6 @@
 ﻿using StreamingWebAPI.Constants;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
+using System.Text.Json.Serialization;
 
 namespace StreamingWebAPI.Models.DTO.NotificationDTOS
 {
@@ -13,9 +14,13 @@ namespace StreamingWebAPI.Models.DTO.NotificationDTOS
 
         public string Message { get; set; }
 
+        public string Email { get; set; }
+
         public int? ContentId { get; set; }
 
         public ContentDTO? Content { get; set; }
+
+        [JsonIgnore]
         public ApplicationUser? User { get; set; }
 
         public NotificationType Type { get; set; } // Enum as string

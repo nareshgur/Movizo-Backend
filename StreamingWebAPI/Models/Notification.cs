@@ -15,6 +15,9 @@ namespace StreamingWebAPI.Models
         public string Message { get; set; }         // e.g. "Stranger Things Season 4 is now available."
 
         // Optional: related content
+
+        public string Email { get; set; }   
+
         public int? ContentId { get; set; }           // If it's related to a movie/show
         public Content Content { get; set; }
 

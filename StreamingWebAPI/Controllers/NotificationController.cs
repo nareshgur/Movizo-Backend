@@ -5,6 +5,7 @@ using StreamingWebAPI.Models.DTO.NotificationDTOS;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Repository.IRepository;
 using System.Net;
+using Microsoft.AspNetCore.Identity;
 
 namespace StreamingWebAPI.Controllers
 {
@@ -16,12 +17,14 @@ namespace StreamingWebAPI.Controllers
         private readonly INotificationRepository _notificationRepository;
         private readonly IMapper _mapper;
         private readonly ILogger<NotificationController> _logger;
-
-        public NotificationController(INotificationRepository notificationRepository, IMapper mapper, ILogger<NotificationController> logger)
+        private readonly IVerificationRepository _verificationRepository;
+        private readonly UserManager<ApplicationUser> _userManager;
+        public NotificationController(INotificationRepository notificationRepository, IMapper mapper, ILogger<NotificationController> logger,UserManager<ApplicationUser> userManager)
         {
             _notificationRepository = notificationRepository;
             _mapper = mapper;
             _logger = logger;
+            _userManager = userManager;
         }
 
         [HttpGet]
@@ -105,6 +108,37 @@ namespace StreamingWebAPI.Controllers
             return StatusCode((int)response.StatusCode, response);
         }
 
+        //[HttpPost]
+        //[ProducesResponseType(StatusCodes.Status201Created)]
+        //[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        //[ProducesResponseType(StatusCodes.Status400BadRequest)]
+        //[ProducesResponseType(StatusCodes.Status404NotFound)]
+        //public async Task<IActionResult> CreateNotification([FromBody] NotificationCreateDTO createDto)
+        //{
+        //    ApiResponse response = new ApiResponse();
+        //    try
+        //    {
+        //        var notification = _mapper.Map<Notification>(createDto);
+        //        notification.CreatedAt = DateTime.UtcNow;
+
+        //        var created = await _notificationRepository.CreateAsync(notification);
+        //        var dto = _mapper.Map<NotificationDTO>(created);
+
+        //        response.Result = dto;
+        //        response.StatusCode = HttpStatusCode.Created;
+        //        return CreatedAtAction(nameof(GetNotification), new { id = created.Id }, response);
+        //    }
+        //    catch (Exception ex)
+        //    {
+        //        _logger.LogError(ex, "Error in CreateNotification");
+        //        response.IsSuccess = false;
+        //        response.ErrorMessages.Add(ex.Message);
+        //        response.StatusCode = HttpStatusCode.InternalServerError;
+        //    }
+        //    return StatusCode((int)response.StatusCode, response);
+        //}
+
+
         [HttpPost]
         [ProducesResponseType(StatusCodes.Status201Created)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -115,12 +149,57 @@ namespace StreamingWebAPI.Controllers
             ApiResponse response = new ApiResponse();
             try
             {
+                if (createDto == null)
+                {
+                    response.StatusCode = HttpStatusCode.BadRequest;    
+                    response.IsSuccess = false;
+                    response.ErrorMessages.Add("Notification cant be null");
+                    return BadRequest(response);
+                }
+
+
+
                 var notification = _mapper.Map<Notification>(createDto);
+                //Console.WriteLine(notification.User.Id);
+
+                var user = await _userManager.FindByIdAsync(notification.UserId);
+
+                if (user == null)
+                {
+                    _logger.LogWarning("User not found with ID: {UserId}", notification.UserId);
+                    response.StatusCode = HttpStatusCode.NotFound;
+                    response.IsSuccess = false;
+                    response.ErrorMessages.Add("User not found.");
+                    return NotFound(response);
+                }
+
+                if (string.IsNullOrEmpty(user.Email))
+                {
+                    _logger.LogWarning("User email is null for ID: {UserId}", user.Id);
+                    response.StatusCode = HttpStatusCode.BadRequest;
+                    response.IsSuccess = false;
+                    response.ErrorMessages.Add("User email is not available.");
+                    return BadRequest(response);
+                }
+
+
+                var userName = "";
+                if(user != null)
+                {
+                    notification.User = user;
+                    userName = user.FirstName;
+                    
+                }
+
                 notification.CreatedAt = DateTime.UtcNow;
 
                 var created = await _notificationRepository.CreateAsync(notification);
                 var dto = _mapper.Map<NotificationDTO>(created);
 
+
+                var message = "hurray ! New Movie is released available only on Movizo ";
+                await _notificationRepository.SendNotification(dto.Email, userName, "Movizo", message);
+                _logger.LogInformation("The Notification is succesfully is being sent Customer");
                 response.Result = dto;
                 response.StatusCode = HttpStatusCode.Created;
                 return CreatedAtAction(nameof(GetNotification), new { id = created.Id }, response);

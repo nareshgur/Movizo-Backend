@@ -9,5 +9,7 @@ namespace StreamingWebAPI.Repository.IRepository
         Task SendOtpViaMail(string email, string name, string otp);
 
         Task SendEmailFromSupportService(string email, string name, string subject, string message);
+
+        
     }
 }
