@@ -6,6 +6,7 @@ using StreamingWebAPI.Models.DTO.AuthDTOS;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
 using StreamingWebAPI.Models.DTO.NotificationDTOS;
 using StreamingWebAPI.Models.DTO.PlanDTOS;
+using StreamingWebAPI.Models.DTO.SupportServiceDTOS;
 using StreamingWebAPI.Models.DTO.VerificationDTOS;
 
 namespace StreamingWebAPI
@@ -38,6 +39,12 @@ namespace StreamingWebAPI
             //verification
             CreateMap<Verification, VerificationDTO>().ReverseMap();
             CreateMap<Verification, VerificationCreateDTO>().ReverseMap();
+
+            //support service
+            CreateMap<SupportService, SupportServiceCreateDTO>().ReverseMap();
+            CreateMap<SupportService, SupportServiceDTO>().ReverseMap();
+
+
         }
     }
 }
