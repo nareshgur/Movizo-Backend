@@ -19,12 +19,13 @@ namespace StreamingWebAPI.Controllers
         private readonly ILogger<NotificationController> _logger;
         private readonly IVerificationRepository _verificationRepository;
         private readonly UserManager<ApplicationUser> _userManager;
-        public NotificationController(INotificationRepository notificationRepository, IMapper mapper, ILogger<NotificationController> logger,UserManager<ApplicationUser> userManager)
+        public NotificationController(INotificationRepository notificationRepository, IMapper mapper, ILogger<NotificationController> logger,UserManager<ApplicationUser> userManager,IVerificationRepository verficationRepository)
         {
             _notificationRepository = notificationRepository;
             _mapper = mapper;
             _logger = logger;
             _userManager = userManager;
+            _verificationRepository = verficationRepository;
         }
 
         [HttpGet]
@@ -182,7 +183,7 @@ namespace StreamingWebAPI.Controllers
                     return BadRequest(response);
                 }
 
-
+                string message = "";
                 var userName = "";
                 if(user != null)
                 {
@@ -191,15 +192,26 @@ namespace StreamingWebAPI.Controllers
                     
                 }
 
+                if (!user.IsVerified)
+                {
+                    message = "User is not verified/valid";
+                    _logger.LogWarning(message);
+                    response.StatusCode = HttpStatusCode.BadRequest;
+                    response.IsSuccess = false;
+                    response.ErrorMessages.Add(message);
+                    return BadRequest(response);
+                }
+
+                
+
                 notification.CreatedAt = DateTime.UtcNow;
 
                 var created = await _notificationRepository.CreateAsync(notification);
                 var dto = _mapper.Map<NotificationDTO>(created);
 
 
-                var message = "hurray ! New Movie is released available only on Movizo ";
+                message = $"hurray ! New Movie {createDto.Message} ";
                 await _notificationRepository.SendNotification(dto.Email, userName, "Movizo", message);
-                _logger.LogInformation("The Notification is succesfully is being sent Customer");
                 response.Result = dto;
                 response.StatusCode = HttpStatusCode.Created;
                 return CreatedAtAction(nameof(GetNotification), new { id = created.Id }, response);

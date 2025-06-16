@@ -41,6 +41,8 @@ namespace StreamingWebAPI.Data
             });
 
 
+
+
             modelBuilder.Entity<Notification>(entity =>
             {
                 entity.Property(e => e.Type)
@@ -49,6 +51,14 @@ namespace StreamingWebAPI.Data
                           v => (NotificationType)Enum.Parse(typeof(NotificationType), v)); // Convert string back to enum
             });
 
+
+            modelBuilder.Entity<Subscription>(entity =>
+            {
+                entity.Property(e => e.Status)
+                      .HasConversion(
+                          v => v.ToString(),                    // Convert enum to string
+                          v => (Status)Enum.Parse(typeof(Status), v)); // Convert string back to enum
+            });
 
             modelBuilder.Entity<Payment>()
                 .HasOne(p => p.PaymentMethod)
