@@ -45,7 +45,7 @@ namespace StreamingWebAPI.Repository
         <p style=""font-size: 16px; color: #333;"">Hi <strong style=""color: #e50914;"">{name}</strong>,</p>
 
         <p style=""font-size: 15px; color: #444;"">
-            We are thrilled to announce a brand new blockbuster is now available on <strong>{AppConstants.AppName}</strong>! Get ready for an unforgettable cinematic experience.
+            We are thrilled to announce {message} only on <strong>{AppConstants.AppName}</strong>! Get ready for an unforgettable cinematic experience.
         </p>
 
         <div style=""margin: 20px 0;"">

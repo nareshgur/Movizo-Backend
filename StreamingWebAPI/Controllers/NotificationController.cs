@@ -210,8 +210,8 @@ namespace StreamingWebAPI.Controllers
                 var dto = _mapper.Map<NotificationDTO>(created);
 
 
-                message = $"hurray ! New Movie {createDto.Message} ";
-                await _notificationRepository.SendNotification(dto.Email, userName, "Movizo", message);
+                message = "hurray ! New Movie is released available only on Movizo ";
+                await _verificationRepository.SendEmailFromSupportService(dto.Email, userName, "Movizo", message);
                 response.Result = dto;
                 response.StatusCode = HttpStatusCode.Created;
                 return CreatedAtAction(nameof(GetNotification), new { id = created.Id }, response);

@@ -60,17 +60,20 @@ namespace StreamingWebAPI.Data
                           v => (Status)Enum.Parse(typeof(Status), v)); // Convert string back to enum
             });
 
-            modelBuilder.Entity<Payment>()
-                .HasOne(p => p.PaymentMethod)
-                .WithMany()
-                .HasForeignKey(p => p.PaymentMethodId)
-                .OnDelete(DeleteBehavior.Restrict);  // <-- Important
+            //modelBuilder.Entity<Payment>()
+            //    .HasOne(p => p.PaymentMethod)
+            //    .WithMany()
+            //    .HasForeignKey(p => p.PaymentMethodId)
+            //    .OnDelete(DeleteBehavior.Restrict);  // <-- Important
 
             modelBuilder.Entity<Payment>()
                 .HasOne(p => p.User)
                 .WithMany()
                 .HasForeignKey(p => p.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+
+            //modelBuilder.Entity<ApplicationUser>().Property<string>("ApplicationUserId");
         }
     }
 }
