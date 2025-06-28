@@ -2,6 +2,9 @@
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using StreamingWebAPI.Constants;
+using StreamingWebAPI.Data;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
 using StreamingWebAPI.Repository.IRepository;
@@ -20,13 +23,15 @@ namespace StreamingWebAPI.Controllers
         private readonly ILogger _logger;
         private readonly IMapper _mapper;
         private readonly IVideoService _videoService;
-        public ContentController(ILogger logger, IContentRepository contentRepository, IMapper mapper, IVideoService videoService)
+        private readonly ApplicationDbContext _dbContext;
+        public ContentController(ILogger logger, IContentRepository contentRepository, IMapper mapper, IVideoService videoService,ApplicationDbContext dbContext)
         {
             _apiResponse = new();
             _logger = logger;
             _contentRepository = contentRepository;
             _mapper = mapper;
             _videoService = videoService;
+            _dbContext = dbContext;
         }
 
         [HttpGet("all")]
@@ -55,6 +60,53 @@ namespace StreamingWebAPI.Controllers
                 return BadRequest(_apiResponse);
             }
         }
+
+        [HttpGet("genre/{genre}")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<ApiResponse>> GetContentByGenre(string genre, int pageNumber = 1, int pageSize = 5)
+        {
+            try
+            {
+                _logger.LogInformation($"Fetching movies by genre: {genre}");
+
+                if (string.IsNullOrWhiteSpace(genre))
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add("Genre cannot be null or empty.");
+                    _apiResponse.IsSuccess = false;
+                    return BadRequest(_apiResponse);
+                }
+
+                var contents = await _contentRepository.GetAllAsync(
+                    filter: c => c.Genre.ToLower() == genre.ToLower(),pageNumber: pageNumber, pageSize: pageSize
+                );
+
+                if (!contents.Any())
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.ErrorMessages.Add($"No content found for genre: {genre}");
+                    _apiResponse.IsSuccess = false;
+                    return NotFound(_apiResponse);
+                }
+
+                _apiResponse.Result = _mapper.Map<IEnumerable<ContentDTO>>(contents);
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.IsSuccess = true;
+
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError($"Error while fetching content by genre: {ex.Message}");
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                _apiResponse.IsSuccess = false;
+                return StatusCode(500, _apiResponse);
+            }
+        }
+
 
         [HttpGet("contentById/{id:int}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -99,6 +151,55 @@ namespace StreamingWebAPI.Controllers
                 return BadRequest(_apiResponse);
             }
         }
+
+
+        [HttpGet("contentAccess")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
+        [ProducesResponseType(StatusCodes.Status404NotFound)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<ApiResponse>> GetContentIfSubscribed(Guid userId, int contentId)
+        {
+            try
+            {
+                _logger.LogInformation($"Checking subscription for userId: {userId}, contentId: {contentId}");
+
+                var userHasActiveSub = await _dbContext.Subscriptions
+                    .AnyAsync(s => s.UserId.ToString() == userId.ToString() && s.Status == Status.Active && s.EndDate > DateTime.UtcNow);
+
+                if (!userHasActiveSub)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.Forbidden;
+                    _apiResponse.IsSuccess = false;
+                    _apiResponse.ErrorMessages.Add("Subscription required to view this content.");
+                    return StatusCode(StatusCodes.Status403Forbidden, _apiResponse);
+                }
+
+                var content = await _contentRepository.GetAsync(c => c.Id == contentId, tracked: false);
+
+                if (content == null)
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    _apiResponse.IsSuccess = false;
+                    _apiResponse.ErrorMessages.Add($"Content with ID {contentId} not found.");
+                    return NotFound(_apiResponse);
+                }
+
+                _apiResponse.Result = _mapper.Map<ContentDTO>(content);
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error while checking subscription or fetching content");
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                _apiResponse.IsSuccess = false;
+                return BadRequest(_apiResponse);
+            }
+        }
+
+
 
         [HttpGet("getVideoUrl/{id:int}")]
         [ProducesResponseType(StatusCodes.Status200OK)]
@@ -210,6 +311,7 @@ namespace StreamingWebAPI.Controllers
         }
 
         [HttpPost("create")]
+        [RequestSizeLimit(2073741824)]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]

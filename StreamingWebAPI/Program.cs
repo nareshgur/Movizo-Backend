@@ -1,5 +1,6 @@
 using MailKit.Net.Smtp;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -89,6 +90,18 @@ builder.Services.AddVersionedApiExplorer(options =>
     options.SubstituteApiVersionInUrl = true;
 });
 
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = 2073741824; // 2 GB
+});
+
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = 2073741824; // 1 GB
+     
+});
+
+
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 var key = builder.Configuration.GetValue<string>("ApiSettings:Secret");
 builder.Services.AddAuthentication(x =>
@@ -109,8 +122,13 @@ builder.Services.AddAuthentication(x =>
         ValidateAudience = true,
         ClockSkew = TimeSpan.Zero,
     };
-}); 
+});
 
+
+
+
+
+// Configure the HTTP request pipeline.
 
 var app = builder.Build();
 if (app.Environment.IsDevelopment())

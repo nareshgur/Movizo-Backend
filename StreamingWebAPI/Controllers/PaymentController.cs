@@ -6,6 +6,7 @@ using StreamingWebAPI.Data;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.PaymentDTOS;
 using Payment = StreamingWebAPI.Models.Payment;
+using Subscription = StreamingWebAPI.Models.Subscription;
 
 namespace StreamingWebAPI.Controllers
 {
@@ -41,21 +42,6 @@ namespace StreamingWebAPI.Controllers
 
                 var order = client.Order.Create(options);
 
-                // Find or create a generic "razorpay" method
-                //var paymentMethod = await _context.PaymentMethods
-                //    .FirstOrDefaultAsync(pm => pm.PaymentType.ToLower() == "razorpay" && pm.UserId == paymentDto.UserId);
-
-                //if (paymentMethod == null)
-                //{
-                //    paymentMethod = new PaymentMethod
-                //    {
-                //        PaymentType = "razorpay",
-                //        UserId = paymentDto.UserId
-                //    };
-                //    _context.PaymentMethods.Add(paymentMethod);
-                //    await _context.SaveChangesAsync();
-                //}
-
                 var newPayment = new Payment
                 {
                     UserId = paymentDto.UserId,
@@ -64,7 +50,7 @@ namespace StreamingWebAPI.Controllers
                     Status = PaymentStatus.Fail,
                     RazorpayOrderId = order["id"].ToString(),
                     RazorpayPaymentId = null,
-                    PaymentMethodId = null // Set to null initially, will be updated after verification
+                    PaymentMethodId = null
                 };
 
                 _context.Payments.Add(newPayment);
@@ -108,7 +94,7 @@ namespace StreamingWebAPI.Controllers
                 Utils.verifyPaymentSignature(options);
 
                 var fetchedPayment = client.Payment.Fetch(payment.razorpay_payment_id);
-                string methodType = fetchedPayment["method"]; // "card", "upi", etc.
+                string methodType = fetchedPayment["method"];
 
                 var dbPayment = await _context.Payments
                     .FirstOrDefaultAsync(p => p.RazorpayOrderId == payment.razorpay_order_id);
@@ -116,7 +102,6 @@ namespace StreamingWebAPI.Controllers
                 if (dbPayment == null)
                     return NotFound("Payment record not found.");
 
-                // Find or create payment method type
                 var paymentMethod = await _context.PaymentMethods
                     .FirstOrDefaultAsync(pm => pm.PaymentType.ToLower() == methodType.ToLower() && pm.UserId == dbPayment.UserId);
 
@@ -138,7 +123,6 @@ namespace StreamingWebAPI.Controllers
 
                 await _context.SaveChangesAsync();
 
-                // Activate subscription
                 var subscription = await _context.Subscriptions
                     .FirstOrDefaultAsync(s => s.UserId == dbPayment.UserId && s.Status != Status.Active);
 
@@ -147,8 +131,22 @@ namespace StreamingWebAPI.Controllers
                     subscription.Status = Status.Active;
                     subscription.StartDate = DateTime.Now;
                     subscription.EndDate = DateTime.Now.AddMonths(1);
-                    await _context.SaveChangesAsync();
                 }
+                else
+                {
+                    // If no subscription exists, create one (plan ID is hardcoded as 1 for now)
+                    var newSubscription = new Subscription
+                    {
+                        UserId = dbPayment.UserId,
+                        PlanId = 1, // Replace with actual plan logic if needed
+                        StartDate = DateTime.Now,
+                        EndDate = DateTime.Now.AddMonths(1),
+                        Status = Status.Active
+                    };
+                    _context.Subscriptions.Add(newSubscription);
+                }
+
+                await _context.SaveChangesAsync();
 
                 return Ok(new { message = "Payment verified and subscription activated." });
             }
