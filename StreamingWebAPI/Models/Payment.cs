@@ -11,6 +11,10 @@ namespace StreamingWebAPI.Models
         // Razorpay's ORDER ID (from client order creation)
         public string RazorpayOrderId { get; set; }
 
+        public int PlanId { get; set; }
+
+        public Plan Plan { get; set; }
+
         // Razorpay's PAYMENT ID (from successful transaction)
         public string? RazorpayPaymentId { get; set; }
 

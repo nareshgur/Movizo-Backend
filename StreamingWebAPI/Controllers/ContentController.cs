@@ -3,10 +3,12 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Org.BouncyCastle.Security;
 using StreamingWebAPI.Constants;
 using StreamingWebAPI.Data;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
+using StreamingWebAPI.Repository;
 using StreamingWebAPI.Repository.IRepository;
 using StreamingWebAPI.Services;
 using System.Net;
@@ -23,8 +25,10 @@ namespace StreamingWebAPI.Controllers
         private readonly ILogger _logger;
         private readonly IMapper _mapper;
         private readonly IVideoService _videoService;
+        private readonly ISubscriptionRepository _subscriptionRepository ;
+        private readonly IFfmpegService _ffmpegService ;
         private readonly ApplicationDbContext _dbContext;
-        public ContentController(ILogger logger, IContentRepository contentRepository, IMapper mapper, IVideoService videoService,ApplicationDbContext dbContext)
+        public ContentController(ILogger logger, IContentRepository contentRepository, IMapper mapper, IVideoService videoService,ApplicationDbContext dbContext,IFfmpegService ffmpegService,ISubscriptionRepository subscriptionRepository)
         {
             _apiResponse = new();
             _logger = logger;
@@ -32,6 +36,8 @@ namespace StreamingWebAPI.Controllers
             _mapper = mapper;
             _videoService = videoService;
             _dbContext = dbContext;
+            _ffmpegService = ffmpegService;
+            _subscriptionRepository = subscriptionRepository;
         }
 
         [HttpGet("all")]
@@ -202,15 +208,12 @@ namespace StreamingWebAPI.Controllers
 
 
         [HttpGet("getVideoUrl/{id:int}")]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status404NotFound)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<IActionResult> GetVideoUrl(int id)
         {
             try
             {
-                _logger.LogInformation($"Getting Content List with id:{id}");
+                _logger.LogInformation($"Getting Content with id:{id}");
+
                 if (id == 0)
                 {
                     string message = "id should not be empty or zero";
@@ -220,8 +223,11 @@ namespace StreamingWebAPI.Controllers
                     _logger.LogError(message);
                     return BadRequest(_apiResponse);
                 }
+
                 var content = await _contentRepository.GetAsync(c => c.Id == id, tracked: false);
-                if (content == null || string.IsNullOrEmpty(content.VideoUrl))
+
+                // ✅ Choose a default resolution (e.g. 480p)
+                if (content == null || string.IsNullOrEmpty(content.VideoUrl480))
                 {
                     string message = "Video not found";
                     _logger.LogError(message);
@@ -231,7 +237,8 @@ namespace StreamingWebAPI.Controllers
                     return NotFound(_apiResponse);
                 }
 
-                var videoPath = $"/api/content/streamVideo/{id}";
+                // This just returns the route for streaming (actual stream happens in streamVideo endpoint)
+                var videoPath = $"/api/content/streamVideo/{id}?resolution=480p";
                 _apiResponse.StatusCode = HttpStatusCode.OK;
                 _apiResponse.Result = videoPath;
                 return Ok(_apiResponse);
@@ -246,49 +253,86 @@ namespace StreamingWebAPI.Controllers
             }
         }
 
+
         [HttpGet("streamVideo/{id:int}")]
         [ProducesResponseType(StatusCodes.Status206PartialContent)]
         [ProducesResponseType(StatusCodes.Status400BadRequest)]
+        [ProducesResponseType(StatusCodes.Status403Forbidden)]
         [ProducesResponseType(StatusCodes.Status404NotFound)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
-        public async Task<IActionResult> StreamVideo(int id)
+        public async Task<IActionResult> StreamVideo(int id, [FromQuery] string resolution, [FromQuery] string userId)
         {
+
+                Console.WriteLine($"[STREAM] Requested stream: userId={userId}, contentId={id}, resolution={resolution}");
             try
             {
-                _logger.LogInformation($"Getting Content List with id:{id}");
-                if (id == 0)
+                if (id == 0 || string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(resolution))
                 {
-                    string message = "id should not be empty or zero";
-                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
-                    _apiResponse.ErrorMessages.Add(message);
-                    _apiResponse.IsSuccess = false;
-                    _logger.LogError(message);
-                    return BadRequest(_apiResponse);
+                    return BadRequest("Content ID, user ID, and resolution are required.");
                 }
+
                 var content = await _contentRepository.GetAsync(c => c.Id == id, tracked: false);
-                if (content == null || string.IsNullOrEmpty(content.VideoUrl))
+                if (content == null)
                 {
-                    string message = "Video not found";
-                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
-                    _apiResponse.ErrorMessages.Add(message);
-                    _apiResponse.IsSuccess = false;
-                    _logger.LogError(message);
-                    return NotFound("Video not found");
+                    return NotFound("Content not found.");
+                }
+
+                _logger.LogInformation($"Received userId: {userId}");
+                _logger.LogInformation($"Checking subscription for userId: {userId} at UTC {DateTime.UtcNow}");
+
+                var subscription = await _dbContext.Subscriptions
+                    .Include(s => s.Plan)
+                    .FirstOrDefaultAsync(s =>
+                        s.UserId == userId &&
+                        s.Status == Status.Active &&
+                        s.StartDate <= DateTime.UtcNow &&
+                        s.EndDate >= DateTime.UtcNow);
+
+                if (subscription == null)
+                {
+                    _logger.LogWarning($"❌ No active subscription found for userId: {userId}");
+                    return Forbid("No active subscription found.");
+                }
+
+                var allowedResolution = subscription.Plan?.Resolution?.ToLower();
+                if (allowedResolution == null)
+                {
+                    _logger.LogWarning($"❌ Plan resolution missing for userId: {userId}, PlanId: {subscription.PlanId}");
+                    return Forbid("Subscription plan resolution is not set.");
+                }
+
+                _logger.LogInformation($"✅ Active subscription found: PlanId={subscription.PlanId}, AllowedResolution={allowedResolution}, Requested={resolution.ToLower()}");
+
+                if (!string.Equals(allowedResolution, resolution.ToLower()))
+                {
+                    return StatusCode(403, $"Access denied. Your subscription only allows {allowedResolution}p resolution.");
+                }
+
+                // Select the correct video URL
+                string videoUrl = resolution switch
+                {
+                    "480" => content.VideoUrl480,
+                    "720" => content.VideoUrl720,
+                    "1080" => content.VideoUrl1080,
+                    _ => null
+                };
+
+                if (string.IsNullOrEmpty(videoUrl))
+                {
+                    _logger.LogWarning($"❌ No video URL found for requested resolution: {resolution}");
+                    return NotFound("Requested resolution not available.");
                 }
 
                 var rangeHeader = Request.Headers["Range"].ToString();
-                var (videoStream, mimeType, totalLength, start, end) = await _videoService.GetVideoStreamAsync(content.VideoUrl, rangeHeader);
+                var (videoStream, mimeType, totalLength, start, end) = await _videoService.GetVideoStreamAsync(videoUrl, rangeHeader);
 
                 if (videoStream == null)
                 {
-                    string message = "Video stream not available";
-                    _apiResponse.StatusCode = HttpStatusCode.NotFound;
-                    _apiResponse.ErrorMessages.Add(message);
-                    _apiResponse.IsSuccess = false;
-                    _logger.LogError(message);
-                    return NotFound(_apiResponse);
+                    _logger.LogWarning($"❌ Failed to get video stream for URL: {videoUrl}");
+                    return NotFound("Video stream not available.");
                 }
 
+                // Return Partial Content (206)
                 Response.StatusCode = (int)HttpStatusCode.PartialContent;
                 Response.ContentType = mimeType ?? "video/mp4";
                 Response.Headers.Add("Content-Range", $"bytes {start}-{end}/{totalLength}");
@@ -298,111 +342,125 @@ namespace StreamingWebAPI.Controllers
                 await videoStream.CopyToAsync(Response.Body);
                 await Response.Body.FlushAsync();
                 await videoStream.DisposeAsync();
+
                 return new EmptyResult();
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex.Message);
-                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
-                _apiResponse.ErrorMessages.Add(ex.Message);
-                _apiResponse.IsSuccess = false;
-                return BadRequest(_apiResponse);
+                _logger.LogError(ex, "🔥 Error while streaming video.");
+                return StatusCode(500, "Internal server error.");
             }
         }
 
+
         [HttpPost("create")]
         [RequestSizeLimit(2073741824)]
-        [ProducesResponseType(StatusCodes.Status200OK)]
-        [ProducesResponseType(StatusCodes.Status400BadRequest)]
-        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
         public async Task<ActionResult<ApiResponse>> CreateContent([FromForm] ContentCreateDTO contentCreateDTO)
         {
             try
             {
-                _logger.LogInformation("creating content file....");
+                _logger.LogInformation("Creating content...");
+
                 if (contentCreateDTO == null || !ModelState.IsValid)
                 {
-                    _apiResponse.StatusCode = HttpStatusCode.BadGateway;
-                    _apiResponse.ErrorMessages.Add("Fields cannot be null");
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add("Invalid input.");
                     return BadRequest(_apiResponse);
                 }
 
-                if (contentCreateDTO.VideoFile == null || contentCreateDTO.ThumbnailFile == null || contentCreateDTO.VideoFile.Length == 0 || contentCreateDTO.ThumbnailFile.Length == 0)
+                if (contentCreateDTO.VideoFile == null || contentCreateDTO.ThumbnailFile == null ||
+                    contentCreateDTO.VideoFile.Length == 0 || contentCreateDTO.ThumbnailFile.Length == 0)
                 {
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
-                    _apiResponse.ErrorMessages.Add("VideoFile or Thumbnail is required");
-
+                    _apiResponse.ErrorMessages.Add("Video or thumbnail file is missing.");
                     return BadRequest(_apiResponse);
-
                 }
 
-                //creating filenames
+                string videoFileName = Guid.NewGuid() + Path.GetExtension(contentCreateDTO.VideoFile.FileName);
+                string thumbnailFileName = Guid.NewGuid() + Path.GetExtension(contentCreateDTO.ThumbnailFile.FileName);
+                string baseFileName = Path.GetFileNameWithoutExtension(videoFileName);
+                string extension = Path.GetExtension(videoFileName);
 
-                string videoFileName = Guid.NewGuid().ToString() + Path.GetExtension(contentCreateDTO.VideoFile.FileName);
-                string thumbnailFileName = Guid.NewGuid().ToString() + Path.GetExtension(contentCreateDTO.ThumbnailFile.FileName);
+                string videosDir = Path.Combine("wwwroot", "Videos");
+                string thumbnailsDir = Path.Combine("wwwroot", "Thumbnails");
+                string fullVideoPath = Path.Combine(Directory.GetCurrentDirectory(), videosDir, videoFileName);
+                string fullThumbnailPath = Path.Combine(Directory.GetCurrentDirectory(), thumbnailsDir, thumbnailFileName);
 
-                string videoPath = @"wwwroot\Videos\" + videoFileName;
-                string thumbnailPath = @"wwwroot\Thumbnails\" + thumbnailFileName;
-
-                string directoryLocation;
-
-                directoryLocation = Path.Combine(Directory.GetCurrentDirectory(), videoPath);
-
-                FileInfo file1 = new FileInfo(directoryLocation);
-
-                if (file1.Exists)
+                using (var videoStream = new FileStream(fullVideoPath, FileMode.Create, FileAccess.Write, FileShare.Read))
                 {
-                    file1.Delete();
+                    await contentCreateDTO.VideoFile.CopyToAsync(videoStream);
+                    await videoStream.FlushAsync();
                 }
 
-                //uploading videofile
-                using (var stream = new FileStream(directoryLocation, FileMode.Create))
+                using (var thumbStream = new FileStream(fullThumbnailPath, FileMode.Create, FileAccess.Write, FileShare.ReadWrite))
                 {
-                    await contentCreateDTO.VideoFile.CopyToAsync(stream);
+                    await contentCreateDTO.ThumbnailFile.CopyToAsync(thumbStream);
+                    await thumbStream.FlushAsync();
                 }
-                _logger.LogInformation("uploading video file");
 
-                directoryLocation = Path.Combine(Directory.GetCurrentDirectory(), thumbnailPath);
-                FileInfo file2 = new FileInfo(directoryLocation);
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
 
-                if (file2.Exists)
+                string tempOutputDir = Path.Combine(Path.GetTempPath(), "StreamingTranscoded");
+                if (!Directory.Exists(tempOutputDir)) Directory.CreateDirectory(tempOutputDir);
+
+                var resolutions = new Dictionary<string, (string tempPath, string finalPath)>
+        {
+            { "480p", (Path.Combine(tempOutputDir, $"{baseFileName}_480p{extension}"), Path.Combine(videosDir, $"{baseFileName}_480p{extension}")) },
+            { "720p", (Path.Combine(tempOutputDir, $"{baseFileName}_720p{extension}"), Path.Combine(videosDir, $"{baseFileName}_720p{extension}")) },
+            { "1080p", (Path.Combine(tempOutputDir, $"{baseFileName}_1080p{extension}"), Path.Combine(videosDir, $"{baseFileName}_1080p{extension}")) }
+        };
+
+                foreach (var res in resolutions)
                 {
-                    file2.Delete();
+                    var tempOutput = res.Value.tempPath;
+                    var finalOutput = Path.Combine(Directory.GetCurrentDirectory(), res.Value.finalPath);
+
+                    bool converted = await _ffmpegService.ConvertToResolutionAsync(fullVideoPath, tempOutput, res.Key);
+
+                    _logger.LogWarning($"[FFmpeg] Conversion result for {res.Key}: {converted}");
+
+                    if (!converted)
+                    {
+                        _logger.LogError($"FFmpeg failed for {res.Key}");
+                        _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                        _apiResponse.ErrorMessages.Add($"Video conversion failed for {res.Key}");
+                        return StatusCode(500, _apiResponse);
+                    }
+
+                    System.IO.File.Move(tempOutput, finalOutput, overwrite: true);
                 }
 
-                //uploading thumbnail file
-                using (var stream = new FileStream(directoryLocation, FileMode.Create))
-                {
-                    await contentCreateDTO.ThumbnailFile.CopyToAsync(stream);
-                }
-                _logger.LogInformation("uploading thumbnail file");
 
 
                 var baseUrl = $"{HttpContext.Request.Scheme}://{HttpContext.Request.Host.Value}{HttpContext.Request.PathBase.Value}";
-
                 var content = _mapper.Map<Content>(contentCreateDTO);
 
-                content.VideoUrl = $"{baseUrl}/Videos/{videoFileName}";
                 content.ThumbnailUrl = $"{baseUrl}/Thumbnails/{thumbnailFileName}";
+                content.VideoUrl480 = $"{baseUrl}/Videos/{baseFileName}_480p{extension}";
+                content.VideoUrl720 = $"{baseUrl}/Videos/{baseFileName}_720p{extension}";
+                content.VideoUrl1080 = $"{baseUrl}/Videos/{baseFileName}_1080p{extension}";
 
-                var responseContentObj = await _contentRepository.CreateAsync(content);
+                var createdContent = await _contentRepository.CreateAsync(content);
 
                 _apiResponse.IsSuccess = true;
                 _apiResponse.StatusCode = HttpStatusCode.Created;
-                _apiResponse.Result = _mapper.Map<ContentDTO>(responseContentObj);
-
+                _apiResponse.Result = _mapper.Map<ContentDTO>(createdContent);
                 return Ok(_apiResponse);
-
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex.Message);
+                _logger.LogError(ex, "Error while creating content");
                 _apiResponse.IsSuccess = false;
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 _apiResponse.ErrorMessages.Add(ex.Message);
-                return BadRequest(_apiResponse);
+                return StatusCode(500, _apiResponse);
             }
         }
+
+
+
+
 
         [HttpDelete("delete/{id:int}")]
         [ProducesResponseType(StatusCodes.Status200OK)]

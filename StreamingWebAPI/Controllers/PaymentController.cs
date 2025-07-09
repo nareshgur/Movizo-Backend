@@ -46,11 +46,12 @@ namespace StreamingWebAPI.Controllers
                 {
                     UserId = paymentDto.UserId,
                     Amount = paymentDto.Amount,
-                    PaymentDate = DateTime.Now,
+                    PaymentDate = DateTime.UtcNow,
                     Status = PaymentStatus.Fail,
                     RazorpayOrderId = order["id"].ToString(),
                     RazorpayPaymentId = null,
-                    PaymentMethodId = null
+                    PaymentMethodId = null,
+                    PlanId = paymentDto.PlanId
                 };
 
                 _context.Payments.Add(newPayment);
@@ -117,7 +118,7 @@ namespace StreamingWebAPI.Controllers
                 }
 
                 dbPayment.Status = PaymentStatus.Success;
-                dbPayment.PaymentDate = DateTime.Now;
+                dbPayment.PaymentDate = DateTime.UtcNow;
                 dbPayment.RazorpayPaymentId = payment.razorpay_payment_id;
                 dbPayment.PaymentMethodId = paymentMethod.Id;
 
@@ -129,8 +130,9 @@ namespace StreamingWebAPI.Controllers
                 if (subscription != null)
                 {
                     subscription.Status = Status.Active;
-                    subscription.StartDate = DateTime.Now;
-                    subscription.EndDate = DateTime.Now.AddMonths(1);
+                    subscription.StartDate = DateTime.UtcNow;
+                    subscription.EndDate = DateTime.UtcNow.AddMonths(1);
+                    subscription.PlanId = dbPayment.PlanId; // Assuming PlanId is part of the payment
                 }
                 else
                 {
@@ -138,9 +140,9 @@ namespace StreamingWebAPI.Controllers
                     var newSubscription = new Subscription
                     {
                         UserId = dbPayment.UserId,
-                        PlanId = 1, // Replace with actual plan logic if needed
-                        StartDate = DateTime.Now,
-                        EndDate = DateTime.Now.AddMonths(1),
+                        PlanId = dbPayment.PlanId,
+                        StartDate = DateTime.UtcNow,
+                        EndDate = DateTime.UtcNow.AddMonths(1),
                         Status = Status.Active
                     };
                     _context.Subscriptions.Add(newSubscription);

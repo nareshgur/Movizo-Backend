@@ -278,7 +278,15 @@ namespace StreamingWebAPI.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("VideoUrl")
+                    b.Property<string>("VideoUrl1080")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VideoUrl480")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VideoUrl720")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -351,6 +359,9 @@ namespace StreamingWebAPI.Migrations
                         .HasColumnType("datetime2");
 
                     b.Property<int?>("PaymentMethodId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("PlanId")
                         .HasColumnType("int");
 
                     b.Property<string>("RazorpayOrderId")

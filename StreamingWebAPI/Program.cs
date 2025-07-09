@@ -47,6 +47,7 @@ builder.Services.AddScoped<IOtpHasher, OtpHasher>();
 builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
 builder.Services.AddAutoMapper(typeof(MappingConfig));
+builder.Services.AddScoped<IFfmpegService, FfmpegService>();
 
 if (builder.Environment.IsDevelopment())
 {
