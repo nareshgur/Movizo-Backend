@@ -295,6 +295,10 @@ namespace StreamingWebAPI.Controllers
                 }
 
                 var allowedResolution = subscription.Plan?.Resolution?.ToLower();
+                //switch (allowedResolution) {
+                //    case "480":
+
+                //}
                 if (allowedResolution == null)
                 {
                     _logger.LogWarning($"❌ Plan resolution missing for userId: {userId}, PlanId: {subscription.PlanId}");
@@ -502,5 +506,43 @@ namespace StreamingWebAPI.Controllers
                 return BadRequest(_apiResponse);
             }
         }
+
+        [HttpGet("search")]
+        [ProducesResponseType(StatusCodes.Status200OK)]
+        [ProducesResponseType(StatusCodes.Status500InternalServerError)]
+        public async Task<ActionResult<ApiResponse>> SearchContent(string searchTerm, int pageNumber = 1, int pageSize = 10)
+        {
+            try
+            {
+                _logger.LogInformation("Searching contents with term: {SearchTerm}", searchTerm);
+
+                if (string.IsNullOrWhiteSpace(searchTerm))
+                {
+                    _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    _apiResponse.ErrorMessages.Add("Search term cannot be empty.");
+                    return BadRequest(_apiResponse);
+                }
+
+                var lowerSearch = searchTerm.ToLower();
+
+                var contents = await _contentRepository.GetAllAsync(
+                    filter: c => c.Title.ToLower().Contains(lowerSearch) || c.Genre.ToLower().Contains(lowerSearch),
+                    pageNumber: pageNumber,
+                    pageSize: pageSize
+                );
+
+                _apiResponse.StatusCode = HttpStatusCode.OK;
+                _apiResponse.Result = _mapper.Map<IEnumerable<ContentDTO>>(contents);
+                return Ok(_apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error occurred during content search.");
+                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                _apiResponse.ErrorMessages.Add(ex.Message);
+                return StatusCode(500, _apiResponse);
+            }
+        }
+
     }
 }
