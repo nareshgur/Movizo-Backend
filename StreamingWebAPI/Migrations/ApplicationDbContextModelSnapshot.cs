@@ -384,6 +384,8 @@ namespace StreamingWebAPI.Migrations
 
                     b.HasIndex("PaymentMethodId");
 
+                    b.HasIndex("PlanId");
+
                     b.HasIndex("UserId");
 
                     b.ToTable("Payments");
@@ -617,6 +619,33 @@ namespace StreamingWebAPI.Migrations
                     b.ToTable("WatchHistory");
                 });
 
+            modelBuilder.Entity("StreamingWebAPI.Models.Wishlist", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ContentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Wishlists");
+                });
+
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
                 {
                     b.HasOne("Microsoft.AspNetCore.Identity.IdentityRole", null)
@@ -695,6 +724,12 @@ namespace StreamingWebAPI.Migrations
                         .WithMany()
                         .HasForeignKey("PaymentMethodId");
 
+                    b.HasOne("StreamingWebAPI.Models.Plan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
                         .WithMany()
                         .HasForeignKey("UserId")
@@ -702,6 +737,8 @@ namespace StreamingWebAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("PaymentMethod");
+
+                    b.Navigation("Plan");
 
                     b.Navigation("User");
                 });
@@ -768,6 +805,25 @@ namespace StreamingWebAPI.Migrations
 
                     b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
                         .WithMany("WatchHistory")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Content");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StreamingWebAPI.Models.Wishlist", b =>
+                {
+                    b.HasOne("StreamingWebAPI.Models.Content", "Content")
+                        .WithMany()
+                        .HasForeignKey("ContentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

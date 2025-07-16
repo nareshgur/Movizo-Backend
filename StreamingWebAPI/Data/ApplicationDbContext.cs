@@ -19,6 +19,8 @@ namespace StreamingWebAPI.Data
         public DbSet<Subscription> Subscriptions { get; set; }
         public DbSet<Payment> Payments { get; set; }
         public DbSet<PaymentMethod> PaymentMethods { get; set; }
+
+        public DbSet<Wishlist> Wishlists { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<Verification> Verifications { get; set; }
         public DbSet<SupportService> SupportServices { get; set; }

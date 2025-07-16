@@ -37,6 +37,8 @@ namespace StreamingWebAPI.Controllers
         [HttpPost("sendEmail")]
         public async Task<ActionResult<ApiResponse>> SendEmail([FromBody] SupportServiceCreateDTO supportServiceCreateDTO)
         {
+            _logger.LogInformation($"The Send Email is called {supportServiceCreateDTO.UserId} ..... ");
+
             try
             {
                 if (supportServiceCreateDTO == null || !ModelState.IsValid)
