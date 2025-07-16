@@ -1,6 +1,4 @@
-﻿using StreamingWebAPI.Constants;
-using System;
-using System.ComponentModel.DataAnnotations;
+﻿using StreamingWebAPI.Helpers;
 
 namespace StreamingWebAPI.Models
 {

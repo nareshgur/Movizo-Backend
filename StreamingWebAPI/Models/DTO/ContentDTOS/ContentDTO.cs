@@ -19,7 +19,7 @@ namespace StreamingWebAPI.Models.DTO.ContentDTOS
         public string VideoUrl480 { get; set; }
         public string VideoUrl720 { get; set; }
         public string VideoUrl1080 { get; set; }
-
+ 
         public string ThumbnailUrl { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }

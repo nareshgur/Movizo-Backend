@@ -50,9 +50,9 @@ namespace StreamingWebAPI.Controllers
             try
             {
                 _logger.LogInformation("Getting Content List");
-                IEnumerable<Content> contents = await _contentRepository.GetAllAsync(pageNumber: pageNumber, pageSize: pageSize);
+                IEnumerable<Content> contents = await _contentRepository.GetAllAsync(pageNumber:pageNumber, pageSize:pageSize);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
-                _apiResponse.Result = _mapper.Map<IEnumerable<ContentDTO>>(contents);
+                _apiResponse.Result = _mapper.Map<ContentDTO>(contents);
                 _logger.LogInformation("Content List Retrieved successfully");
                 return Ok(_apiResponse);
             }

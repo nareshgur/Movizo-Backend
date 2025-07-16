@@ -78,7 +78,7 @@ namespace StreamingWebAPI.Repository
             await _smtpClient.AuthenticateAsync(AppConstants.ContactEmail, AppConstants.ContactEmailPassword);
             await _smtpClient.SendAsync(_message);
             await _smtpClient.DisconnectAsync(true);
-
+            
         }
     }
 }

@@ -107,10 +107,10 @@ namespace StreamingWebAPI.Repository
                 <img src=""{AppConstants.AppLogo}"" alt=""{AppConstants.AppName} Logo"" style=""width: 100px; margin-bottom: 10px;"" />
                 <h2 style=""color: #333; margin-bottom: 5px;"">{AppConstants.AppName} Notification</h2>
                 <p style=""color: #888;"">{DateTime.UtcNow.ToString("MMMM dd, yyyy")}</p>
-            </div>
+                  </div>
 
             <hr style=""margin: 20px 0; border: none; border-top: 1px solid #eee;"" />
-
+                   
             <p style=""font-size: 16px; color: #333;"">Hi <strong style=""color: #00466a;"">{name}</strong>,</p>
 
             <p style=""font-size: 15px; color: #444;"">{message}</p>
@@ -119,7 +119,7 @@ namespace StreamingWebAPI.Repository
                 <a href="" style=""display: inline-block; padding: 12px 20px; background-color: #00466a; color: #fff; text-decoration: none; border-radius: 5px; font-size: 15px;"">
                     Visit {AppConstants.AppName}
                 </a>
-            </div>
+                  </div>
 ss
             <hr style=""margin: 30px 0; border: none; border-top: 1px solid #eee;"" />
 
@@ -128,7 +128,7 @@ ss
                 &copy; {DateTime.UtcNow.Year} {AppConstants.AppName}. All rights reserved.
             </p>
         </div>
-    </div>"
+                </div>"
             };
 
 
