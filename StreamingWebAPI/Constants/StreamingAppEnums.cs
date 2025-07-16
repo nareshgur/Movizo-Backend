@@ -32,6 +32,7 @@
 
     public enum PaymentTypes
     {
+        NetBanking,
         Card,
         UPI
     }

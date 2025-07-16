@@ -278,7 +278,15 @@ namespace StreamingWebAPI.Migrations
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<string>("VideoUrl")
+                    b.Property<string>("VideoUrl1080")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VideoUrl480")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("VideoUrl720")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
@@ -300,6 +308,10 @@ namespace StreamingWebAPI.Migrations
 
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<bool>("IsRead")
                         .HasColumnType("bit");
@@ -346,8 +358,18 @@ namespace StreamingWebAPI.Migrations
                     b.Property<DateTime>("PaymentDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("PaymentMethodId")
+                    b.Property<int?>("PaymentMethodId")
                         .HasColumnType("int");
+
+                    b.Property<int>("PlanId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("RazorpayOrderId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("RazorpayPaymentId")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -362,6 +384,8 @@ namespace StreamingWebAPI.Migrations
 
                     b.HasIndex("PaymentMethodId");
 
+                    b.HasIndex("PlanId");
+
                     b.HasIndex("UserId");
 
                     b.ToTable("Payments");
@@ -375,8 +399,9 @@ namespace StreamingWebAPI.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<int>("PaymentType")
-                        .HasColumnType("int");
+                    b.Property<string>("PaymentType")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -470,8 +495,9 @@ namespace StreamingWebAPI.Migrations
                     b.Property<DateTime>("StartDate")
                         .HasColumnType("datetime2");
 
-                    b.Property<int>("Status")
-                        .HasColumnType("int");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("UserId")
                         .IsRequired()
@@ -551,9 +577,11 @@ namespace StreamingWebAPI.Migrations
 
                     b.Property<string>("userId")
                         .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                        .HasColumnType("nvarchar(450)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("userId");
 
                     b.ToTable("Verifications");
                 });
@@ -589,6 +617,33 @@ namespace StreamingWebAPI.Migrations
                     b.HasIndex("UserId");
 
                     b.ToTable("WatchHistory");
+                });
+
+            modelBuilder.Entity("StreamingWebAPI.Models.Wishlist", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("AddedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("ContentId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ContentId");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Wishlists");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<string>", b =>
@@ -667,8 +722,12 @@ namespace StreamingWebAPI.Migrations
 
                     b.HasOne("StreamingWebAPI.Models.PaymentMethod", "PaymentMethod")
                         .WithMany()
-                        .HasForeignKey("PaymentMethodId")
-                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasForeignKey("PaymentMethodId");
+
+                    b.HasOne("StreamingWebAPI.Models.Plan", "Plan")
+                        .WithMany()
+                        .HasForeignKey("PlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
                     b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
@@ -678,6 +737,8 @@ namespace StreamingWebAPI.Migrations
                         .IsRequired();
 
                     b.Navigation("PaymentMethod");
+
+                    b.Navigation("Plan");
 
                     b.Navigation("User");
                 });
@@ -723,6 +784,17 @@ namespace StreamingWebAPI.Migrations
                     b.Navigation("User");
                 });
 
+            modelBuilder.Entity("StreamingWebAPI.Models.Verification", b =>
+                {
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("userId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("StreamingWebAPI.Models.WatchHistory", b =>
                 {
                     b.HasOne("StreamingWebAPI.Models.Content", "Content")
@@ -733,6 +805,25 @@ namespace StreamingWebAPI.Migrations
 
                     b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
                         .WithMany("WatchHistory")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Content");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("StreamingWebAPI.Models.Wishlist", b =>
+                {
+                    b.HasOne("StreamingWebAPI.Models.Content", "Content")
+                        .WithMany()
+                        .HasForeignKey("ContentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("StreamingWebAPI.Models.ApplicationUser", "User")
+                        .WithMany()
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();

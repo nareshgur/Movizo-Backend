@@ -19,6 +19,8 @@ namespace StreamingWebAPI.Data
         public DbSet<Subscription> Subscriptions { get; set; }
         public DbSet<Payment> Payments { get; set; }
         public DbSet<PaymentMethod> PaymentMethods { get; set; }
+
+        public DbSet<Wishlist> Wishlists { get; set; }
         public DbSet<Notification> Notifications { get; set; }
         public DbSet<Verification> Verifications { get; set; }
         public DbSet<SupportService> SupportServices { get; set; }
@@ -41,6 +43,8 @@ namespace StreamingWebAPI.Data
             });
 
 
+
+
             modelBuilder.Entity<Notification>(entity =>
             {
                 entity.Property(e => e.Type)
@@ -50,17 +54,28 @@ namespace StreamingWebAPI.Data
             });
 
 
-            modelBuilder.Entity<Payment>()
-                .HasOne(p => p.PaymentMethod)
-                .WithMany()
-                .HasForeignKey(p => p.PaymentMethodId)
-                .OnDelete(DeleteBehavior.Restrict);  // <-- Important
+            modelBuilder.Entity<Subscription>(entity =>
+            {
+                entity.Property(e => e.Status)
+                      .HasConversion(
+                          v => v.ToString(),                    // Convert enum to string
+                          v => (Status)Enum.Parse(typeof(Status), v)); // Convert string back to enum
+            });
+
+            //modelBuilder.Entity<Payment>()
+            //    .HasOne(p => p.PaymentMethod)
+            //    .WithMany()
+            //    .HasForeignKey(p => p.PaymentMethodId)
+            //    .OnDelete(DeleteBehavior.Restrict);  // <-- Important
 
             modelBuilder.Entity<Payment>()
                 .HasOne(p => p.User)
                 .WithMany()
                 .HasForeignKey(p => p.UserId)
                 .OnDelete(DeleteBehavior.Cascade);
+
+
+            //modelBuilder.Entity<ApplicationUser>().Property<string>("ApplicationUserId");
         }
     }
 }

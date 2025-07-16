@@ -3,6 +3,7 @@
   <PropertyGroup>
     <TargetFramework>net9.0</TargetFramework>
     <Nullable>enable</Nullable>
+	  <EnableDefaultStaticWebAssets>false</EnableDefaultStaticWebAssets>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
 
@@ -27,6 +28,12 @@
   <ItemGroup>
     <Folder Include="wwwroot\Thumbnails\" />
     <Folder Include="wwwroot\Videos\" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="Razorpay">
+      <HintPath>..\..\..\..\..\Downloads\razorpay-dot-net-3.1.4\razorpay-dot-net-3.1.4\net45\bin\Debug\Razorpay.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
 </Project>

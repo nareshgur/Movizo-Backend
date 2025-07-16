@@ -4,6 +4,7 @@ using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.VerificationDTOS;
 using StreamingWebAPI.Repository.IRepository;
 using System.Net;
+using System.Text;
 
 namespace StreamingWebAPI.Controllers
 {
@@ -34,7 +35,17 @@ namespace StreamingWebAPI.Controllers
         {
             try
             {
+                // Log the raw body to understand payload mismatch
+                Request.EnableBuffering(); // Allow reading the body multiple times
+                using (var reader = new StreamReader(Request.Body, encoding: Encoding.UTF8, detectEncodingFromByteOrderMarks: false, leaveOpen: true))
+                {
+                    var rawBody = await reader.ReadToEndAsync();
+                    Request.Body.Position = 0; // Reset position so model binding still works
+                    _logger.LogInformation("Raw Request Body: {RawBody}", rawBody);
+                }
+
                 _logger.LogInformation("SendOtp endpoint called");
+
                 if (otpRequest.Id == null && string.IsNullOrWhiteSpace(otpRequest.Email))
                 {
                     string message = "No Id or Email provided to send OTP.";
@@ -45,6 +56,7 @@ namespace StreamingWebAPI.Controllers
                     _apiResponse.ErrorMessages.Add(message);
                     return BadRequest(_apiResponse);
                 }
+
                 _logger.LogInformation("Fetching user from the database...");
                 var user = otpRequest.Id != null
                     ? await _userRepository.GetAsync(u => u.Id == otpRequest.Id, tracked: false)
@@ -100,6 +112,7 @@ namespace StreamingWebAPI.Controllers
                 return StatusCode(StatusCodes.Status500InternalServerError, _apiResponse);
             }
         }
+
 
         [HttpPost("verifyOtp")]
         [ProducesResponseType(StatusCodes.Status200OK)]

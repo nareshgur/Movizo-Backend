@@ -7,6 +7,8 @@ namespace StreamingWebAPI.Models
     {
         [Key]
         public int Id { get; set; }
+
+
         [Required]
         public string Title { get; set; }
         [Required]
@@ -17,12 +19,17 @@ namespace StreamingWebAPI.Models
         public TimeOnly? Duration { get; set; } = new TimeOnly(1, 30);
         public string Language { get; set; }
         public string ContentType { get; set; }
-        [Required]
-        public string? VideoUrl { get; set; }
+        
         [NotMapped]
         public IFormFile? Video { get; set; }
         [Required]
         public string? ThumbnailUrl { get; set; }
+        [Required]
+        public string VideoUrl480 { get; set; }
+        [Required]
+        public string VideoUrl720 { get; set; }
+        [Required]  
+        public string VideoUrl1080 { get; set; }
         [NotMapped]
         public IFormFile? Thumbnail { get; set; }
         public DateTime CreatedAt { get; set; } = DateTime.Now;
