@@ -51,7 +51,7 @@ namespace StreamingWebAPI.Controllers
                 apiResponse.IsSuccess = false;
                 apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 apiResponse.ErrorMessages.Add(ex.Message);
-                return BadRequest(apiResponse);
+                return StatusCode((int)HttpStatusCode.InternalServerError, apiResponse);
             }
         }
 
@@ -148,7 +148,7 @@ namespace StreamingWebAPI.Controllers
                 {
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
                     _apiResponse.ErrorMessages.Add("Invalid plan data.");
-                    return _apiResponse;
+                    return BadRequest(_apiResponse);
                 }
 
                 var subscription = _mapper.Map<Subscription>(createDto);
@@ -221,6 +221,7 @@ namespace StreamingWebAPI.Controllers
                     _apiResponse.IsSuccess = false;
                     _apiResponse.ErrorMessages.Add("Cant able to fetch the record");
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    return BadRequest(_apiResponse);
                 }
 
 
@@ -233,7 +234,7 @@ namespace StreamingWebAPI.Controllers
                 }
 
                 _mapper.Map(updateDTO, subscription);
-                //var updatedObj = await 
+             
                 var updatedObj =await _subscriptionRepository.UpdateSubscription(subscription);
                 _apiResponse.StatusCode = HttpStatusCode.OK;
                 _apiResponse.Result = _mapper.Map<SubscriptionDTO>(subscription);
@@ -259,6 +260,7 @@ namespace StreamingWebAPI.Controllers
                     _apiResponse.IsSuccess = false;
                     _apiResponse.ErrorMessages.Add("Cant able to fetch the record");
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
+                    return BadRequest(_apiResponse);
                 }
 
 

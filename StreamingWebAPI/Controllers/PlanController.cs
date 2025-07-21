@@ -79,6 +79,7 @@ namespace StreamingWebAPI.Controllers
                     _apiResponse.StatusCode = HttpStatusCode.NotFound;
                     _apiResponse.ErrorMessages.Add($"plan with id: {id} id not found");
                     _logger.LogError($"plan with id: {id} id not found");
+                    return NotFound(_apiResponse);
                 }
                 _apiResponse.StatusCode = HttpStatusCode.OK;
                 _apiResponse.Result = _mapper.Map<PlanDTO>(plan);
@@ -88,6 +89,7 @@ namespace StreamingWebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex.Message);
+                _apiResponse.IsSuccess = false;
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 _apiResponse.ErrorMessages.Add(ex.Message);
                 return BadRequest(_apiResponse);
