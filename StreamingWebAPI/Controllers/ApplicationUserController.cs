@@ -70,7 +70,7 @@ namespace StreamingWebAPI.Controllers
             try
             {
                 _logger.LogInformation($"Getting User Details with id:{id}");
-                if (id == null)
+                if (string.IsNullOrWhiteSpace(id) || id == "0")
                 {
                     string message = "id should not be empty or zero";
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
@@ -119,6 +119,7 @@ namespace StreamingWebAPI.Controllers
                     _logger.LogError(message);
                     _apiResponse.StatusCode = HttpStatusCode.BadRequest;
                     _apiResponse.ErrorMessages.Add(message);
+                    _apiResponse.IsSuccess = false;
                     return BadRequest(_apiResponse);
                 }
 
@@ -142,9 +143,13 @@ namespace StreamingWebAPI.Controllers
             catch (Exception ex)
             {
                 _logger.LogError(ex.Message);
-                _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
-                _apiResponse.ErrorMessages.Add(ex.Message);
-                return BadRequest(_apiResponse);
+                var errorResponse = new ApiResponse
+                {
+                    StatusCode = HttpStatusCode.InternalServerError,
+                    IsSuccess = false,
+                    ErrorMessages = new List<string> { ex.Message }
+                };
+                return BadRequest(errorResponse);
             }
         }
 
