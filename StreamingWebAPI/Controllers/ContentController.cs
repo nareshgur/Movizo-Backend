@@ -226,7 +226,6 @@ namespace StreamingWebAPI.Controllers
 
                 var content = await _contentRepository.GetAsync(c => c.Id == id, tracked: false);
 
-                // ✅ Choose a default resolution (e.g. 480p)
                 if (content == null || string.IsNullOrEmpty(content.VideoUrl480))
                 {
                     string message = "Video not found";
@@ -263,7 +262,7 @@ namespace StreamingWebAPI.Controllers
         public async Task<IActionResult> StreamVideo(int id, [FromQuery] string resolution, [FromQuery] string userId)
         {
 
-                Console.WriteLine($"[STREAM] Requested stream: userId={userId}, contentId={id}, resolution={resolution}");
+                _logger.LogInformation($"[STREAM] Requested stream: userId={userId}, contentId={id}, resolution={resolution}");
             try
             {
                 if (id == 0 || string.IsNullOrWhiteSpace(userId) || string.IsNullOrWhiteSpace(resolution))
@@ -307,10 +306,14 @@ namespace StreamingWebAPI.Controllers
 
                 _logger.LogInformation($"✅ Active subscription found: PlanId={subscription.PlanId}, AllowedResolution={allowedResolution}, Requested={resolution.ToLower()}");
 
-                if (!string.Equals(allowedResolution, resolution.ToLower()))
+                int allowed = int.Parse(allowedResolution.Replace("p", ""));
+                int requested = int.Parse(resolution.Replace("p", ""));
+
+                if (requested > allowed)
                 {
-                    return StatusCode(403, $"Access denied. Your subscription only allows {allowedResolution}p resolution.");
+                    return StatusCode(403, $"Access denied. Your subscription allows up to {allowedResolution}.");
                 }
+
 
                 // Select the correct video URL
                 string videoUrl = resolution switch
