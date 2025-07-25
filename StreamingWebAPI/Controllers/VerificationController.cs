@@ -181,7 +181,7 @@ namespace StreamingWebAPI.Controllers
                 _logger.LogInformation("sending updated application user details to user");
                 _apiResponse.StatusCode = HttpStatusCode.OK;
                 _apiResponse.Result = new {
-                    UserId=userUpdatedDetails.Id
+                    UserId=userUpdatedDetails.Id 
                 };
                 return Ok(_apiResponse);
             }
