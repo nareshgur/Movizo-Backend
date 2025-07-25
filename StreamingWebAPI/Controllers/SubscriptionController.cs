@@ -1,5 +1,6 @@
 ﻿using AutoMapper;
 using Azure;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.ContentDTOS;
@@ -9,6 +10,7 @@ using StreamingWebAPI.Models.DTO.SubscriptionDTOS;
 using StreamingWebAPI.Repository;
 using StreamingWebAPI.Repository.IRepository;
 using System.Net;
+using System.Security.Claims;
 
 namespace StreamingWebAPI.Controllers
 {
@@ -288,5 +290,64 @@ namespace StreamingWebAPI.Controllers
                 return BadRequest(_apiResponse);
             }
         }
+
+        [Authorize]
+        [HttpGet("details")]
+        public async Task<ActionResult<ApiResponse>> GetSubscriptionDetails()
+        {
+
+            var apiResponse = new ApiResponse();
+
+            try
+            {
+                _logger.LogInformation("Fetching active subscription for the logged-in user");
+
+                var userId = User.Claims.FirstOrDefault(c => c.Type == "userId")?.Value
+           ?? User.Claims.FirstOrDefault(c => c.Type.Contains("nameidentifier"))?.Value
+           ?? User.Claims.FirstOrDefault(c => c.Type == "sub")?.Value
+           ?? User.Identity?.Name;
+                if (string.IsNullOrEmpty(userId))
+                {
+                    string message = "User not authenticated.";
+                    _logger.LogError(message);
+                    apiResponse.IsSuccess = false;
+                    apiResponse.StatusCode = HttpStatusCode.Unauthorized;
+                    apiResponse.ErrorMessages.Add(message);
+                    return Unauthorized(apiResponse);
+                }
+
+                var subscription = await _subscriptionRepository.GetLatestSubscriptionAsync(userId);
+
+                if (subscription == null)
+                {
+                    string message = "No active subscription found for the user.";
+                    _logger.LogWarning(message);
+                    apiResponse.IsSuccess = false;
+                    apiResponse.StatusCode = HttpStatusCode.NotFound;
+                    apiResponse.ErrorMessages.Add(message);
+                    return NotFound(apiResponse);
+                }
+
+                var subscriptionDetailsDto = _mapper.Map<SubscriptionDetailsDTO>(subscription);
+
+                apiResponse.IsSuccess = true;
+                apiResponse.StatusCode = HttpStatusCode.OK;
+                apiResponse.Result = subscriptionDetailsDto;
+
+                _logger.LogInformation($"Successfully retrieved subscription details for user: {userId}");
+                return Ok(apiResponse);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "An error occurred while fetching subscription details");
+                apiResponse.IsSuccess = false;
+                apiResponse.StatusCode = HttpStatusCode.InternalServerError;
+                apiResponse.ErrorMessages.Add(ex.Message);
+                return StatusCode((int)HttpStatusCode.InternalServerError, apiResponse);
+            }
+        }
+       
+
+
     }
 }

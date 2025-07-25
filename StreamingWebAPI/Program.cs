@@ -99,7 +99,7 @@ builder.Services.Configure<FormOptions>(options =>
 
 builder.WebHost.ConfigureKestrel(options =>
 {
-    options.Limits.MaxRequestBodySize = 2073741824; // 1 GB
+    options.Limits.MaxRequestBodySize = 2073741824;
      
 });
 
