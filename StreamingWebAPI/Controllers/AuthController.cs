@@ -106,7 +106,7 @@ namespace StreamingWebAPI.Controllers
             }
         }
 
-        //[Authorize]
+        [Authorize]
         [HttpGet("fetchUserDetails")]
         [ProducesResponseType(StatusCodes.Status200OK)]
         [ProducesResponseType(StatusCodes.Status500InternalServerError)]
