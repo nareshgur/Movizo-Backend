@@ -291,7 +291,7 @@ namespace StreamingWebAPI.Controllers
             }
         }
 
-        [Authorize]
+        
         [HttpGet("details")]
         public async Task<ActionResult<ApiResponse>> GetSubscriptionDetails()
         {

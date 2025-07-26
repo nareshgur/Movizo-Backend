@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using StreamingWebAPI;
+using StreamingWebAPI.Configurations;
 using StreamingWebAPI.Data;
 using StreamingWebAPI.Models;
 using StreamingWebAPI.Repository;
@@ -41,9 +42,11 @@ builder.Services.AddScoped<IPlanRepository, PlanRepository>();
 builder.Services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
 builder.Services.AddScoped<IContentRepository, ContentRepository>();
 builder.Services.AddScoped<IWishlistRepository,WishlistRepository>();
+builder.Services.AddScoped<ILikedMovieRepository, LikedMovieRepository>();
 builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
 builder.Services.AddScoped<ISmtpClient, SmtpClient>();
 builder.Services.AddScoped<IVideoService, VideoService>();
+builder.Services.AddScoped<IPaymentRepository, PaymentRepository>();
 builder.Services.AddScoped<IOtpHasher, OtpHasher>();
 builder.Services.AddScoped<IPasswordHasher<ApplicationUser>, PasswordHasher<ApplicationUser>>();
 builder.Services.AddSingleton<ILogger, Logger<string>>();
@@ -96,6 +99,8 @@ builder.Services.Configure<FormOptions>(options =>
 {
     options.MultipartBodyLengthLimit = 2073741824; // 2 GB
 });
+
+builder.Services.Configure<FFmpegSettings>(builder.Configuration.GetSection("FFmpegSettings"));
 
 builder.WebHost.ConfigureKestrel(options =>
 {

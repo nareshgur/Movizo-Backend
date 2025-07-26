@@ -1,15 +1,18 @@
 ﻿using System.Diagnostics;
 using System.Text;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using StreamingWebAPI.Configurations;
 using StreamingWebAPI.Services;
 
 public class FfmpegService : IFfmpegService
 {
     private readonly ILogger<FfmpegService> _logger;
-
-    public FfmpegService(ILogger<FfmpegService> logger)
+    private readonly string _ffmpegpath ;
+    public FfmpegService(ILogger<FfmpegService> logger,IOptions<FFmpegSettings> config)
     {
         _logger = logger;
+        _ffmpegpath = config.Value.FFmpegPath ;
     }
 
     public async Task<bool> ConvertToResolutionAsync(string inputPath, string outputPath, string resolution)
@@ -31,7 +34,7 @@ public class FfmpegService : IFfmpegService
 
             var startInfo = new ProcessStartInfo
             {
-                FileName = @"C:\Users\nares\Downloads\ffmpeg-7.1.1-full_build\bin\ffmpeg.exe",
+                FileName = _ffmpegpath,
                 Arguments = args,
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,

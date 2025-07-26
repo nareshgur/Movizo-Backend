@@ -45,11 +45,11 @@ namespace StreamingWebAPI
                 .ForMember(dest=>dest.Id,opt=>opt.Ignore()).ReverseMap();
             CreateMap<Subscription, SubscriptionDetailsDTO>()
                   .ForMember(dest => dest.FullName, opt => opt.MapFrom(src => src.User.FirstName + " " + src.User.LastName))
-    .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email))
-    .ForMember(dest => dest.PlanTitle, opt => opt.MapFrom(src => src.Plan.Name.ToString()))
-    .ForMember(dest => dest.Price, opt => opt.MapFrom(src => src.Plan.Price))
-    .ForMember(dest => dest.StartDate, opt => opt.MapFrom(src => src.StartDate))
-    .ForMember(dest => dest.EndDate, opt => opt.MapFrom(src => src.EndDate));
+                  .ForMember(dest => dest.Email, opt => opt.MapFrom(src => src.User.Email))
+                  .ForMember(dest => dest.PlanTitle, opt => opt.MapFrom(src => src.Plan.Name.ToString()))
+                  .ForMember(dest => dest.Price, opt => opt.MapFrom(src => src.Plan.Price))
+                  .ForMember(dest => dest.StartDate, opt => opt.MapFrom(src => src.StartDate))
+                  .ForMember(dest => dest.EndDate, opt => opt.MapFrom(src => src.EndDate));
             CreateMap<Verification, VerificationCreateDTO>().ReverseMap();
 
             //support service
