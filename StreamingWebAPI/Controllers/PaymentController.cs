@@ -29,7 +29,6 @@ namespace StreamingWebAPI.Controllers
             _paymentRepository = paymentRepo;
         }
 
-        [Authorize]
         [HttpPost]
         public async Task<IActionResult> CreateOrder([FromBody] PaymentCreateDTO paymentDto)
         {
@@ -48,7 +47,6 @@ namespace StreamingWebAPI.Controllers
 
         }
 
-        [Authorize]
         [HttpPost("verify-payment")]
             public async Task<IActionResult> VerifyPayment([FromBody] RazorpayPaymentResponse payment)
             {
