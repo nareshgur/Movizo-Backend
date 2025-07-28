@@ -262,6 +262,7 @@ namespace StreamingWebAPI.Tests.Controllers
             Assert.That(apiResponse.ErrorMessages, Does.Contain("Invalid plan data."));
         }
 
+
         [Test]
         public async Task CreatePlan_ReturnsBadRequest_WhenExceptionThrown()
         {
