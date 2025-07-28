@@ -236,7 +236,6 @@ namespace StreamingWebAPI.Controllers
                     return NotFound(_apiResponse);
                 }
 
-                // This just returns the route for streaming (actual stream happens in streamVideo endpoint)
                 var videoPath = $"/api/content/streamVideo/{id}?resolution=480p";
                 _apiResponse.StatusCode = HttpStatusCode.OK;
                 _apiResponse.Result = videoPath;

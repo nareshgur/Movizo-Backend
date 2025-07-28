@@ -132,7 +132,7 @@ namespace StreamingWebAPI.Controllers
                     return NotFound(_apiResponse);
                 }
 
-                _mapper.Map(updateDto, userFromDb); // Map values into the tracked entity
+                _mapper.Map(updateDto, userFromDb); // Map values into the tracked entity and track the changes 
 
                 var updatedObj = await _applicationUserRepository.UpdateUser(userFromDb);                
                 _apiResponse.StatusCode = HttpStatusCode.OK;
