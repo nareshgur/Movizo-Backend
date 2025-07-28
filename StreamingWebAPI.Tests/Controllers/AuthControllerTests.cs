@@ -1,18 +1,20 @@
-﻿using System;
+﻿using AutoMapper;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
+using Moq;
+using StreamingWebAPI.Constants;
+using StreamingWebAPI.Controllers;
+using StreamingWebAPI.Models;
+using StreamingWebAPI.Models.DTO.AuthDTOS;
+using StreamingWebAPI.Repository.IRepository;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Net;
 using System.Text;
 using System.Threading.Tasks;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
-using Moq;
-using StreamingWebAPI.Controllers;
-using StreamingWebAPI.Models.DTO.AuthDTOS;
-using StreamingWebAPI.Models;
-using StreamingWebAPI.Repository.IRepository;
-using AutoMapper;
-using Microsoft.AspNetCore.Identity;
 
 namespace StreamingWebAPI.Tests.Controllers
 {
@@ -77,28 +79,99 @@ namespace StreamingWebAPI.Tests.Controllers
             Assert.That(okResult.StatusCode, Is.EqualTo(200));
         }
 
-        //[Test]
-        //public async Task Login_ShouldReturnBadRequest_WhenCredentialsAreInvalid()
-        //{
-        //    var loginRequest = new LoginRequestDTO { UserName = "invaliduser", Password = "wrongpassword" };
-        //    _mockAuthRepository.Setup(x => x.Login(loginRequest)).ReturnsAsync((TokenDTO)null);
-        //    var result = await _authController.Login(loginRequest);
-        //    var badRequestResult = result as BadRequestObjectResult;
-        //    Assert.That(badRequestResult, Is.Not.Null);
-        //    Assert.That(badRequestResult.StatusCode, Is.EqualTo(400));
-        //}
+        [Test]
+        public async Task Register_ShouldReturnBadRequest_WhenRoleIsInvalid()
+        {
+            var registrationRequest = new RegistrationRequestDTO
+            {
+                UserName = "user",
+                Email = "user@example.com",
+                Role = (RolesDTO)999 // invalid role
+            };
 
-        //[Test]
-        //public async Task Login_ShouldReturnOk_WhenCredentialsAreValid()
-        //{
-        //    var loginRequest = new LoginRequestDTO { UserName = "validuser", Password = "correctpassword" };
-        //    var tokenDto = new TokenDTO { AccessToken = "valid_token" };
-        //    _mockAuthRepository.Setup(x => x.Login(loginRequest)).ReturnsAsync(tokenDto);
-        //    var result = await _authController.Login(loginRequest);
-        //    var okResult = result as OkObjectResult;
-        //    Assert.That(okResult, Is.Not.Null);
-        //    Assert.That(okResult.StatusCode, Is.EqualTo(200));
-        //}
+            _mockAuthRepository.Setup(x => x.IsUniqueUser(registrationRequest.UserName)).Returns(true);
+            _mockAuthRepository.Setup(x => x.IsUniqueUser(registrationRequest.Email)).Returns(true);
+
+            var result = await _authController.Register(registrationRequest);
+            Assert.That(result, Is.TypeOf<BadRequestObjectResult>());
+        }
+
+        [Test]
+        public async Task Register_ShouldReturnBadRequest_WhenRepositoryFails()
+        {
+            var registrationRequest = new RegistrationRequestDTO
+            {
+                UserName = "testuser",
+                Email = "test@example.com",
+                Password = "pass",
+                Role = RolesDTO.User
+            };
+
+            _mockAuthRepository.Setup(x => x.IsUniqueUser(registrationRequest.UserName)).Returns(true);
+            _mockAuthRepository.Setup(x => x.IsUniqueUser(registrationRequest.Email)).Returns(true);
+            _mockAuthRepository.Setup(x => x.Register(registrationRequest)).ReturnsAsync(new ApiResponse
+            {
+                IsSuccess = false,
+                StatusCode = HttpStatusCode.BadRequest
+            });
+
+            var result = await _authController.Register(registrationRequest);
+
+            Assert.That(result, Is.TypeOf<BadRequestObjectResult>());
+        }
+
+
+        [Test]
+        public async Task Login_ShouldReturnBadRequest_WhenFieldsAreEmpty()
+        {
+            var loginRequest = new LoginRequestDTO { UserName = null, Password = null };
+            var result = await _authController.Login(loginRequest);
+            Assert.That(result, Is.TypeOf<BadRequestObjectResult>());
+        }
+
+        [Test]
+        public async Task Login_ShouldReturnOk_WhenLoginSucceeds()
+        {
+            var loginRequest = new LoginRequestDTO { UserName = "user", Password = "pass" };
+            var apiResponse = new ApiResponse { IsSuccess = true, StatusCode = HttpStatusCode.OK };
+            _mockAuthRepository.Setup(x => x.Login(loginRequest)).ReturnsAsync(apiResponse);
+
+            var result = await _authController.Login(loginRequest);
+            Assert.That(result, Is.TypeOf<OkObjectResult>());
+        }
+
+        [Test]
+        public async Task Login_ShouldReturnBadRequest_WhenLoginFails()
+        {
+            var loginRequest = new LoginRequestDTO { UserName = "user", Password = "wrong" };
+            var apiResponse = new ApiResponse { IsSuccess = false, StatusCode = HttpStatusCode.BadRequest };
+            _mockAuthRepository.Setup(x => x.Login(loginRequest)).ReturnsAsync(apiResponse);
+
+            var result = await _authController.Login(loginRequest);
+            Assert.That(result, Is.TypeOf<BadRequestObjectResult>());
+        }
+
+        [Test]
+        public async Task FetchUserDetails_ShouldReturnBadRequest_WhenTokenMissingUserId()
+        {
+            var httpContext = new DefaultHttpContext();
+            httpContext.Request.Headers.Authorization = "Bearer fake_token";
+            _authController.ControllerContext = new ControllerContext { HttpContext = httpContext };
+
+            var result = await _authController.GetUserDetailsByToken();
+            Assert.That(result.Result, Is.TypeOf<BadRequestObjectResult>());
+        }
+
+
+        [Test]
+        public async Task Refresh_ShouldReturnBadRequest_WhenModelStateInvalid()
+        {
+            var tokenDto = new TokenDTO { AccessToken = "", RefreshToken = "" };
+            _authController.ModelState.AddModelError("AccessToken", "Required");
+
+            var result = await _authController.GetNewTokenFromRefreshToken(tokenDto);
+            Assert.That(result, Is.TypeOf<BadRequestObjectResult>());
+        }
 
         [Test]
         public async Task Refresh_ShouldReturnBadRequest_WhenTokenIsInvalid()
@@ -122,8 +195,6 @@ namespace StreamingWebAPI.Tests.Controllers
             Assert.That(okResult, Is.Not.Null);
             Assert.That(okResult.StatusCode, Is.EqualTo(200));
         }
-
-
 
         [Test]
         public async Task Revoke_ShouldReturnOk_WhenTokenIsValid()

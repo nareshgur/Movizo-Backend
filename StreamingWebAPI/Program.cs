@@ -42,6 +42,7 @@ builder.Services.AddScoped<IPlanRepository, PlanRepository>();
 builder.Services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
 builder.Services.AddScoped<IContentRepository, ContentRepository>();
 builder.Services.AddScoped<IWishlistRepository,WishlistRepository>();
+builder.Services.AddScoped<ILikedMovieRepository, LikedMovieRepository>();
 builder.Services.AddScoped<IVerificationRepository, VerificationRepository>();
 builder.Services.AddScoped<ISmtpClient, SmtpClient>();
 builder.Services.AddScoped<IVideoService, VideoService>();

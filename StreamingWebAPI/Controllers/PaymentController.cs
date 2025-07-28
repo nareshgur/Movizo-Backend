@@ -29,10 +29,14 @@ namespace StreamingWebAPI.Controllers
             _paymentRepository = paymentRepo;
         }
 
-        [Authorize]
         [HttpPost]
         public async Task<IActionResult> CreateOrder([FromBody] PaymentCreateDTO paymentDto)
         {
+            if (paymentDto == null)
+            {
+                _logger.LogWarning("CreateOrder called with null paymentDto");
+                return BadRequest(new { message = "Payment request is null" });
+            }
             _logger.LogInformation("The payment controller is called ");
             try
             {
@@ -48,11 +52,15 @@ namespace StreamingWebAPI.Controllers
 
         }
 
-        [Authorize]
         [HttpPost("verify-payment")]
             public async Task<IActionResult> VerifyPayment([FromBody] RazorpayPaymentResponse payment)
             {
-                try
+            if (payment == null)
+            {
+                _logger.LogWarning("VerifyPayment called with null RazorpayPaymentResponse");
+                return BadRequest(new { message = "Payment verification payload is null" });
+            }
+            try
                 {
                     var result = await _paymentRepository.Verification(payment);
                     return Ok(result);
