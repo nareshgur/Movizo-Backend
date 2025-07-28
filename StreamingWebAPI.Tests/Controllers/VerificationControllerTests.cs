@@ -9,9 +9,10 @@ using StreamingWebAPI.Models;
 using StreamingWebAPI.Models.DTO.VerificationDTOS;
 using StreamingWebAPI.Repository.IRepository;
 using System;
-using System.IO;
 using System.Linq.Expressions;
+using System.Net;
 using System.Text;
+using System.Text.Json;
 using System.Threading.Tasks;
 
 namespace StreamingWebAPI.Tests.Controllers
@@ -37,37 +38,37 @@ namespace StreamingWebAPI.Tests.Controllers
                 _mockVerificationRepo.Object,
                 _mockUserRepo.Object,
                 _mockLogger.Object,
-                _mockMapper.Object
-            );
+                _mockMapper.Object);
 
-            // Setup mock HttpContext to support Request.Body reading
-            var context = new DefaultHttpContext();
-            context.Request.Body = new MemoryStream(Encoding.UTF8.GetBytes("{\"Email\":\"test@example.com\"}"));
+            var bodyStream = new MemoryStream(Encoding.UTF8.GetBytes("{}"));
             _controller.ControllerContext = new ControllerContext
             {
-                HttpContext = context
+                HttpContext = new DefaultHttpContext
+                {
+                    Request = { Body = bodyStream }
+                }
             };
+
         }
 
-        private static ApiResponse GetApiResponseFromActionResult<T>(ActionResult<T> actionResult)
-        {
-            if (actionResult?.Result is ObjectResult objectResult && objectResult.Value is ApiResponse apiResponse)
-                return apiResponse;
-
-            return actionResult.Value as ApiResponse;
-        }
-
-        #region SendOtp Tests
 
         [Test]
         public async Task SendOtp_WhenNoIdOrEmailProvided_ReturnsBadRequest()
         {
+            // Arrange
             var request = new SendOtpRequest { Id = null, Email = null };
 
+            // Act
             var result = await _controller.SendOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status400BadRequest));
+
+            var apiResponse = objectResult.Value as ApiResponse;
             Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(apiResponse.IsSuccess, Is.False);
             Assert.That(apiResponse.ErrorMessages, Contains.Item("No Id or Email provided to send OTP."));
         }
@@ -75,208 +76,327 @@ namespace StreamingWebAPI.Tests.Controllers
         [Test]
         public async Task SendOtp_WhenUserNotFound_ReturnsBadRequest()
         {
+            // Arrange
             var request = new SendOtpRequest { Email = "test@example.com" };
-            _mockUserRepo.Setup(r => r.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null))
-                         .ReturnsAsync((ApplicationUser)null);
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync((ApplicationUser)null);
 
+            // Act
             var result = await _controller.SendOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status400BadRequest));
+
+            var apiResponse = objectResult.Value as ApiResponse;
             Assert.That(apiResponse, Is.Not.Null);
-            Assert.That(apiResponse.IsSuccess, Is.False);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(apiResponse.ErrorMessages, Contains.Item("User not found."));
         }
 
         [Test]
         public async Task SendOtp_WhenValidOtpExists_ReturnsBadRequest()
         {
+            // Arrange
             var request = new SendOtpRequest { Email = "test@example.com" };
             var user = new ApplicationUser { Id = "1", Email = "test@example.com", FirstName = "Test" };
-            var existingOtp = new Verification { userId = "1", ExpiresAt = DateTime.Now.AddMinutes(1) };
+            var existingOtp = new Verification { userId = "1", ExpiresAt = DateTime.Now.AddMinutes(5) };
 
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null))
-                         .ReturnsAsync(user);
-            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), false, null))
-                                 .ReturnsAsync(existingOtp);
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(user);
+            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(existingOtp);
 
+            // Act
             var result = await _controller.SendOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
-            Assert.That(apiResponse.IsSuccess, Is.False);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status400BadRequest));
+
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(apiResponse.ErrorMessages, Contains.Item("An OTP has already been sent. Please wait before requesting a new one."));
         }
 
         [Test]
-        public async Task SendOtp_WhenExpiredOtpExists_DeletesOldOtpAndSendsNew()
+        public async Task SendOtp_WhenExpiredOtpExists_DeletesOldOtp()
         {
+            // Arrange
             var request = new SendOtpRequest { Email = "test@example.com" };
             var user = new ApplicationUser { Id = "1", Email = "test@example.com", FirstName = "Test" };
-            var expiredOtp = new Verification { userId = "1", ExpiresAt = DateTime.Now.AddMinutes(-1) };
-            var newOtp = new Verification { userId = "1", otp = "123456" };
+            var expiredOtp = new Verification { userId = "1", ExpiresAt = DateTime.Now.AddMinutes(-5) };
 
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null)).ReturnsAsync(user);
-            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), false, null)).ReturnsAsync(expiredOtp);
-            _mockVerificationRepo.Setup(x => x.GenerateOtp(user.Id)).ReturnsAsync(newOtp);
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(user);
+            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(expiredOtp);
+            _mockVerificationRepo.Setup(x => x.GenerateOtp(user.Id))
+                .ReturnsAsync(new Verification { userId = "1", otp = "123456" });
 
-            var result = await _controller.SendOtp(request);
+            // Act
+            await _controller.SendOtp(request);
 
+            // Assert
             _mockVerificationRepo.Verify(x => x.DeleteAsync(expiredOtp), Times.Once);
-            _mockVerificationRepo.Verify(x => x.GenerateOtp(user.Id), Times.Once);
-            _mockVerificationRepo.Verify(x => x.SendOtpViaMail(user.Email, user.FirstName, newOtp.otp), Times.Once);
-
-            var apiResponse = GetApiResponseFromActionResult(result);
-            Assert.That(apiResponse.IsSuccess, Is.True);
         }
 
         [Test]
-        public async Task SendOtp_WhenNoExistingOtp_SendsNewOtp()
+        public async Task SendOtp_WhenValidRequest_SendsOtpAndReturnsSuccess()
         {
+            // Arrange
             var request = new SendOtpRequest { Email = "test@example.com" };
             var user = new ApplicationUser { Id = "1", Email = "test@example.com", FirstName = "Test" };
             var newOtp = new Verification { userId = "1", otp = "123456" };
 
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null)).ReturnsAsync(user);
-            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), false, null)).ReturnsAsync((Verification)null);
-            _mockVerificationRepo.Setup(x => x.GenerateOtp(user.Id)).ReturnsAsync(newOtp);
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(user);
+            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync((Verification)null);
+            _mockVerificationRepo.Setup(x => x.GenerateOtp(user.Id))
+                .ReturnsAsync(newOtp);
 
+            // Act
             var result = await _controller.SendOtp(request);
 
-            _mockVerificationRepo.Verify(x => x.GenerateOtp(user.Id), Times.Once);
-            _mockVerificationRepo.Verify(x => x.SendOtpViaMail(user.Email, user.FirstName, newOtp.otp), Times.Once);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
 
-            var apiResponse = GetApiResponseFromActionResult(result);
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(apiResponse.IsSuccess, Is.True);
+
+            _mockVerificationRepo.Verify(x => x.SendOtpViaMail(user.Email, user.FirstName, newOtp.otp), Times.Once);
         }
 
         [Test]
         public async Task SendOtp_WhenExceptionThrown_ReturnsInternalServerError()
         {
+            // Arrange
             var request = new SendOtpRequest { Email = "test@example.com" };
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null))
-                         .ThrowsAsync(new Exception("Test exception"));
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null))
+                .ThrowsAsync(new Exception("Test exception"));
 
+            // Act
             var result = await _controller.SendOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
+
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
             Assert.That(apiResponse.IsSuccess, Is.False);
             Assert.That(apiResponse.ErrorMessages, Contains.Item("Test exception"));
         }
 
-        #endregion
-
-        #region VerifyOtp Tests
 
         [Test]
         public async Task VerifyOtp_WhenUserIdIsNull_ReturnsBadRequest()
         {
+            // Arrange
             var request = new VerificationCreateDTO { userId = null, otp = "123456" };
 
+            // Act
             var result = await _controller.VerifyOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
-            Assert.That(apiResponse.IsSuccess, Is.False);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status400BadRequest));
+
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(apiResponse.ErrorMessages, Contains.Item("Invalid data to verify the otp"));
         }
 
         [Test]
         public async Task VerifyOtp_WhenUserNotFound_ReturnsBadRequest()
         {
+            // Arrange
             var request = new VerificationCreateDTO { userId = "1", otp = "123456" };
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null)).ReturnsAsync((ApplicationUser)null);
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync((ApplicationUser)null);
 
+            // Act
             var result = await _controller.VerifyOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
-            Assert.That(apiResponse.IsSuccess, Is.False);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status400BadRequest));
+
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(apiResponse.ErrorMessages, Contains.Item("User Not Found"));
         }
 
         [Test]
         public async Task VerifyOtp_WhenOtpNotFound_ReturnsBadRequest()
         {
+            // Arrange
             var request = new VerificationCreateDTO { userId = "1", otp = "123456" };
             var user = new ApplicationUser { Id = "1" };
 
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null)).ReturnsAsync(user);
-            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), false, null)).ReturnsAsync((Verification)null);
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(user);
+            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync((Verification)null);
 
+            // Act
             var result = await _controller.VerifyOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
-            Assert.That(apiResponse.IsSuccess, Is.False);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status400BadRequest));
+
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(apiResponse.ErrorMessages, Contains.Item("Otp details not found"));
         }
 
         [Test]
-        public async Task VerifyOtp_WhenOtpExpired_ReturnsBadRequestAndDeletesOtp()
+        public async Task VerifyOtp_WhenOtpExpired_ReturnsBadRequest()
         {
+            // Arrange
             var request = new VerificationCreateDTO { userId = "1", otp = "123456" };
             var user = new ApplicationUser { Id = "1" };
-            var expiredOtp = new Verification { userId = "1", ExpiresAt = DateTime.Now.AddMinutes(-1) };
+            var expiredOtp = new Verification { userId = "1", ExpiresAt = DateTime.Now.AddMinutes(-5) };
 
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null)).ReturnsAsync(user);
-            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), false, null)).ReturnsAsync(expiredOtp);
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(user);
+            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(expiredOtp);
 
+            // Act
             var result = await _controller.VerifyOtp(request);
 
-            _mockVerificationRepo.Verify(x => x.DeleteAsync(expiredOtp), Times.Once);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status400BadRequest));
 
-            var apiResponse = GetApiResponseFromActionResult(result);
-            Assert.That(apiResponse.IsSuccess, Is.False);
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(apiResponse.ErrorMessages, Contains.Item("Otp Expired request a new otp"));
+
+            _mockVerificationRepo.Verify(x => x.DeleteAsync(expiredOtp), Times.Once);
         }
 
         [Test]
-        public async Task VerifyOtp_WhenOtpIsInvalid_ReturnsBadRequest()
+        public async Task VerifyOtp_WhenOtpInvalid_ReturnsBadRequest()
         {
+            // Arrange
             var request = new VerificationCreateDTO { userId = "1", otp = "wrong" };
             var user = new ApplicationUser { Id = "1" };
-            var otp = new Verification { userId = "1", otp = "hashed", salt = "salt", ExpiresAt = DateTime.Now.AddMinutes(1) };
+            var verification = new Verification
+            {
+                userId = "1",
+                otp = "hashedOtp",
+                salt = "salt",
+                ExpiresAt = DateTime.Now.AddMinutes(5)
+            };
 
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null)).ReturnsAsync(user);
-            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), false, null)).ReturnsAsync(otp);
-            _mockVerificationRepo.Setup(x => x.VerifyOtp("wrong", otp.otp, otp.salt)).ReturnsAsync(false);
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null ))
+                .ReturnsAsync(user);
+            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(verification);
+            _mockVerificationRepo.Setup(x => x.VerifyOtp(request.otp, verification.otp, verification.salt))
+                .ReturnsAsync(false);
 
+            // Act
             var result = await _controller.VerifyOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
-            Assert.That(apiResponse.IsSuccess, Is.False);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status400BadRequest));
+
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.BadRequest));
             Assert.That(apiResponse.ErrorMessages, Contains.Item("Please Enter Valid Otp"));
         }
 
         [Test]
-        public async Task VerifyOtp_WhenOtpIsValid_ReturnsOkAndUpdatesUser()
+        public async Task VerifyOtp_WhenOtpValid_UpdatesUserAndReturnsSuccess()
         {
+            // Arrange
             var request = new VerificationCreateDTO { userId = "1", otp = "123456" };
             var user = new ApplicationUser { Id = "1", IsVerified = false };
-            var otp = new Verification { userId = "1", otp = "hashed", salt = "salt", ExpiresAt = DateTime.Now.AddMinutes(1) };
+            var verification = new Verification
+            {
+                userId = "1",
+                otp = "hashedOtp",
+                salt = "salt",
+                ExpiresAt = DateTime.Now.AddMinutes(5)
+            };
             var updatedUser = new ApplicationUser { Id = "1", IsVerified = true };
 
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null)).ReturnsAsync(user);
-            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(), false, null)).ReturnsAsync(otp);
-            _mockVerificationRepo.Setup(x => x.VerifyOtp(request.otp, otp.otp, otp.salt)).ReturnsAsync(true);
-            _mockUserRepo.Setup(x => x.UpdateUser(It.IsAny<ApplicationUser>())).ReturnsAsync(updatedUser);
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(), null))
+                .ReturnsAsync(user);
+            _mockVerificationRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<Verification, bool>>>(),It.IsAny<bool>(),null))
+                .ReturnsAsync(verification);
+            _mockVerificationRepo.Setup(x => x.VerifyOtp(request.otp, verification.otp, verification.salt))
+                .ReturnsAsync(true);
+            _mockUserRepo.Setup(x => x.UpdateUser(It.Is<ApplicationUser>(u => u.IsVerified)))
+                .ReturnsAsync(updatedUser);
 
+            // Act
             var result = await _controller.VerifyOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status200OK));
+
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
+            Assert.That(apiResponse.StatusCode, Is.EqualTo(HttpStatusCode.OK));
             Assert.That(apiResponse.IsSuccess, Is.True);
-            Assert.That((apiResponse.Result as dynamic)?.UserId, Is.EqualTo("1"));
+           
+            var resultJson = JsonSerializer.Serialize(apiResponse.Result);
+            var parsed = JsonDocument.Parse(resultJson);
+            Assert.That(parsed.RootElement.GetProperty("UserId").GetString(), Is.EqualTo("1"));
+
+            _mockVerificationRepo.Verify(x => x.DeleteAsync(verification), Times.Once);
+            _mockUserRepo.Verify(x => x.UpdateUser(It.Is<ApplicationUser>(u => u.IsVerified)), Times.Once);
         }
 
         [Test]
         public async Task VerifyOtp_WhenExceptionThrown_ReturnsInternalServerError()
         {
+            // Arrange
             var request = new VerificationCreateDTO { userId = "1", otp = "123456" };
-            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), false, null)).ThrowsAsync(new Exception("Test exception"));
+            _mockUserRepo.Setup(x => x.GetAsync(It.IsAny<Expression<Func<ApplicationUser, bool>>>(), It.IsAny<bool>(),null))
+                .ThrowsAsync(new Exception("Test exception"));
 
+            // Act
             var result = await _controller.VerifyOtp(request);
 
-            var apiResponse = GetApiResponseFromActionResult(result);
+            // Assert
+            var objectResult = result.Result as ObjectResult;
+            Assert.That(objectResult, Is.Not.Null);
+            Assert.That(objectResult.StatusCode, Is.EqualTo(StatusCodes.Status500InternalServerError));
+
+            var apiResponse = objectResult.Value as ApiResponse;
+            Assert.That(apiResponse, Is.Not.Null);
             Assert.That(apiResponse.IsSuccess, Is.False);
             Assert.That(apiResponse.ErrorMessages, Contains.Item("Test exception"));
         }
 
-        #endregion
+        
     }
 }

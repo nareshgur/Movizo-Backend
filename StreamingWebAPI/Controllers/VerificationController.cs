@@ -192,7 +192,8 @@ namespace StreamingWebAPI.Controllers
                 _apiResponse.StatusCode = HttpStatusCode.InternalServerError;
                 _apiResponse.ErrorMessages.Add(ex.Message);
                 _apiResponse.IsSuccess = false;
-                return BadRequest(_apiResponse);
+                return StatusCode(StatusCodes.Status500InternalServerError, _apiResponse);
+
             }
         }
     }
